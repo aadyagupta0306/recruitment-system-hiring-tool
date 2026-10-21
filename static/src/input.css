@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../templates";
 
 /* BEING. design tokens */
 @theme {
