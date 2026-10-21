@@ -1,3 +1,4 @@
+
 from typing import Optional
 
 from sqlalchemy import ForeignKey, String
@@ -8,6 +9,7 @@ from models.base import Base, TimestampMixin
 
 class StoredFile(TimestampMixin, Base):
     """Metadata for an uploaded file. The file itself lives in Supabase Storage."""
+
     __tablename__ = "stored_files"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -16,7 +18,14 @@ class StoredFile(TimestampMixin, Base):
     original_filename: Mapped[str] = mapped_column(String(255))
     content_type: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int]
+
     application_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("applications.id"), index=True
     )
-    uploaded_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))  # None = candidate
+    task_submission_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("task_submissions.id"), index=True
+    )
+
+    uploaded_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id")
+    )  # None = candidate

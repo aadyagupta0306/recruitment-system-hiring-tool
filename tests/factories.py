@@ -1,4 +1,4 @@
-from models import Form, FormVersion, HiringRound, JobRole, Question, User
+from models import Application, Candidate, Form, FormVersion, HiringRound, JobRole, Question, User
 from models.enums import EmploymentType, FormVersionStatus, QuestionType, SystemField
 
 
@@ -29,3 +29,14 @@ def make_published_form(db, hiring_round):
     db.add(form)
     db.flush()
     return form, version
+
+
+
+def make_application(db, email="cand@test.being"):
+    hiring_round = make_round(db)
+    _, version = make_published_form(db, hiring_round)
+    candidate = Candidate(full_name="Test Candidate", email=email, phone="9000000001")
+    application = Application(candidate=candidate, hiring_round=hiring_round, form_version=version)
+    db.add(application)
+    db.flush()
+    return application

@@ -12,10 +12,11 @@ from models.form import Form, FormVersion, Question
 from models.lookup import LookupOption
 from models.role import HiringRound, JobRole, WorkflowStage
 from models.user import User
+from models.task import TaskAssignment, TaskBrief, TaskExtension, TaskScorecard, TaskSubmission
 
 __all__ = [
     "Base", "User", "JobRole", "HiringRound", "WorkflowStage", "LookupOption",
     "Form", "FormVersion", "Question",
     "Candidate", "Application", "Answer", "StageChange", "ApplicationReview", "DuplicateFlag",
-    "StoredFile",
+    "StoredFile",     "TaskBrief", "TaskAssignment", "TaskExtension", "TaskSubmission", "TaskScorecard",
 ]

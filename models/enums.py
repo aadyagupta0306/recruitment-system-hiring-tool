@@ -99,3 +99,33 @@ class DuplicateStatus(str, Enum):
     OPEN = "open"
     SAME_PERSON = "same_person"
     DIFFERENT_PERSON = "different_person"
+
+
+
+class TaskBriefStatus(str, Enum):
+    DRAFT = "draft"
+    PENDING_APPROVAL = "pending_approval"
+    APPROVED = "approved"
+    ARCHIVED = "archived"
+
+
+class TaskStatus(str, Enum):
+    DRAFT = "draft"                  # prepared, invitation not yet approved/sent
+    SENT = "sent"
+    SUBMITTED = "submitted"
+    NOT_SUBMITTED = "not_submitted"  # deadline passed with nothing received
+    SKIPPED = "skipped"              # task deliberately not given (reason required)
+    CANCELLED = "cancelled"
+
+
+class ExtensionStatus(str, Enum):
+    REQUESTED = "requested"
+    APPROVED = "approved"
+    DECLINED = "declined"
+
+
+class TaskRecommendation(str, Enum):
+    """Advisory only — never changes a candidate's status by itself."""
+    PROGRESS = "progress"
+    BORDERLINE = "borderline"
+    REJECT = "reject"
