@@ -13,3 +13,5 @@ try:
 except Exception as error:
     st.error("Could not connect to the database.")
     st.code(str(error))
+
+# streamlit run app.py
