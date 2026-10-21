@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>BEING. Recruitment Management System</h1>
+  {% if db_ok %}
+    <p class="ok">Connected to database ✅</p>
+  {% else %}
+    <p class="bad">Could not connect to the database.</p>
+  {% endif %}
+{% endblock %}

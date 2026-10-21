@@ -4,7 +4,7 @@ Internal recruitment tool for BEING. — roles, application forms, candidates,
 trial tasks, interviews, offers and reporting.
 
 ## Tech stack
-Python · Streamlit · SQLAlchemy · Alembic · Supabase (PostgreSQL) · pytest
+Python · FastAPI · Jinja2 + HTMX · SQLAlchemy · Alembic · Supabase (PostgreSQL) · pytest · Render
 
 ## Setup (Windows)
 1. Clone the repo and open the folder in VS Code.
@@ -22,8 +22,7 @@ Python · Streamlit · SQLAlchemy · Alembic · Supabase (PostgreSQL) · pytest
 
 ## Run
 ```
-streamlit run app.py
-```
+uvicorn main:app --reload```
 
 ## Test
 ```
