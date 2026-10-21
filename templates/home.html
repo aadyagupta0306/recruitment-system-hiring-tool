@@ -1,9 +1,30 @@
 {% extends "base.html" %}
+{% block title %}Dashboard · BEING. Recruitment{% endblock %}
 {% block content %}
-  <h1>BEING. Recruitment Management System</h1>
-  {% if db_ok %}
-    <p class="ok">Connected to database ✅</p>
-  {% else %}
-    <p class="bad">Could not connect to the database.</p>
-  {% endif %}
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-sm text-muted">Dashboard</p>
+      <h1 class="mt-1.5 font-display text-3xl font-semibold tracking-tight md:text-4xl">What needs you today</h1>
+    </div>
+    <a href="#" class="btn-primary">New hiring round</a>
+  </header>
+
+  <section aria-label="At a glance" class="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {% for label, hint in [
+      ("Awaiting your approval", "Emails, briefs and offers"),
+      ("Task submissions to score", "Flagged after 48 hours"),
+      ("Interviews this week", "Synced from Google Calendar"),
+      ("Emails that failed", "Retry or use WhatsApp"),
+    ] %}
+      <div class="card flex flex-col gap-1.5 p-5">
+        <span class="text-sm text-muted">{{ label }}</span>
+        <span class="font-display text-4xl font-semibold tracking-tight">0</span>
+        <span class="text-sm text-muted">{{ hint }}</span>
+      </div>
+    {% endfor %}
+  </section>
+
+  <p class="mt-8 text-sm {% if db_ok %}text-ok{% else %}text-bad{% endif %}">
+    {% if db_ok %}Connected to database ✅{% else %}Could not connect to the database.{% endif %}
+  </p>
 {% endblock %}

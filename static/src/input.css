@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* BEING. design tokens */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Tight", "Inter", ui-sans-serif, sans-serif;
+
+  --color-ink: #111111;       /* text, primary buttons, sidebar */
+  --color-paper: #ffffff;     /* cards */
+  --color-canvas: #f6f6f4;    /* page background */
+  --color-line: #e6e6e2;      /* borders */
+  --color-muted: #5e5e5a;     /* secondary text */
+
+  /* Status colours: each has text + soft background */
+  --color-ok: #1e6b3b;
+  --color-ok-soft: #e6f3ea;
+  --color-warn: #6b4500;
+  --color-warn-soft: #fff1d1;
+  --color-bad: #9f1d21;
+  --color-bad-soft: #fde9e9;
+  --color-info: #1d3fb0;
+  --color-info-soft: #e8eeff;
+}
+
+/* Reusable components: write once, use everywhere */
+@utility btn {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition;
+}
+@utility btn-primary {
+  @apply btn bg-ink text-white hover:bg-neutral-800;
+}
+@utility btn-secondary {
+  @apply btn border border-ink bg-paper text-ink hover:bg-canvas;
+}
+@utility card {
+  @apply rounded-2xl border border-line bg-paper;
+}
+@utility badge {
+  @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold;
+}
+@utility input {
+  @apply h-11 w-full rounded-lg border border-line bg-paper px-3 text-sm outline-none focus:border-ink;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium;
+}

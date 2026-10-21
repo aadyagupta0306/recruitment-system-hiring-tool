@@ -14,3 +14,7 @@ uploads/
 # Editor / OS clutter
 .vscode/
 .DS_Store
+
+
+# Local tools
+tools/
