@@ -1,0 +1,29 @@
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
+
+# .env lives in the project root, one folder above this file
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(PROJECT_ROOT / ".env")
+
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is not set. Check your .env file.")
+
+# The engine manages connections to Supabase.
+# pool_pre_ping checks a connection is alive before using it.
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+
+# SessionLocal creates "sessions" — a session is one unit of work with the database.
+SessionLocal = sessionmaker(bind=engine, autoflush=False)
+
+
+def check_connection() -> bool:
+    """Run the simplest possible query to prove the database is reachable."""
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+    return True

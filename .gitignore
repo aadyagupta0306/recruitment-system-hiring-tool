@@ -1,0 +1,16 @@
+# Secrets — never commit
+.env
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Local uploads and test files
+uploads/
+
+# Editor / OS clutter
+.vscode/
+.DS_Store
