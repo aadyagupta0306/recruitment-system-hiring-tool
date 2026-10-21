@@ -13,10 +13,13 @@ from models.lookup import LookupOption
 from models.role import HiringRound, JobRole, WorkflowStage
 from models.user import User
 from models.task import TaskAssignment, TaskBrief, TaskExtension, TaskScorecard, TaskSubmission
+from models.interview import Interview, InterviewFeedback, InterviewParticipant
+from models.offer import Contract, Offer
 
 __all__ = [
     "Base", "User", "JobRole", "HiringRound", "WorkflowStage", "LookupOption",
     "Form", "FormVersion", "Question",
     "Candidate", "Application", "Answer", "StageChange", "ApplicationReview", "DuplicateFlag",
-    "StoredFile",     "TaskBrief", "TaskAssignment", "TaskExtension", "TaskSubmission", "TaskScorecard",
+    "StoredFile",     "TaskBrief", "TaskAssignment", "TaskExtension", "TaskSubmission", 
+    "TaskScorecard",   "Interview", "InterviewParticipant", "InterviewFeedback", "Offer", "Contract",
 ]

@@ -129,3 +129,36 @@ class TaskRecommendation(str, Enum):
     PROGRESS = "progress"
     BORDERLINE = "borderline"
     REJECT = "reject"
+
+
+
+class InterviewStatus(str, Enum):
+    AWAITING_BOOKING = "awaiting_booking"
+    SCHEDULED = "scheduled"
+    COMPLETED = "completed"
+    NO_SHOW = "no_show"
+    CANCELLED = "cancelled"
+
+
+class InterviewRecommendation(str, Enum):
+    HIRE = "hire"
+    MAYBE = "maybe"
+    NO_HIRE = "no_hire"
+
+
+class OfferStatus(str, Enum):
+    PREPARING = "preparing"                  # candidate selected, offer being drafted
+    AWAITING_APPROVAL = "awaiting_approval"  # waiting for Hiring Director
+    APPROVED = "approved"
+    SENT = "sent"
+    ACCEPTED = "accepted"                    # this is when the candidate counts as Hired
+    DECLINED = "declined"
+    WITHDRAWN = "withdrawn"
+
+
+class ContractStatus(str, Enum):
+    NOT_PREPARED = "not_prepared"
+    PENDING_SIGNATURE = "pending_signature"
+    SIGNED = "signed"
+    CANCELLED = "cancelled"
+    NOT_APPLICABLE = "not_applicable"
