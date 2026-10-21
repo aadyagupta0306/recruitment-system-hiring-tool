@@ -28,3 +28,14 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
         request.session.pop("user_id", None)
         raise PersonRequired()
     return user
+
+
+
+def flash(request: Request, text: str, kind: str = "ok") -> None:
+    """Store a one-time message to show on the next page."""
+    request.session["flash"] = {"text": text, "kind": kind}
+
+
+def pop_flash(request: Request):
+    """Take the message out so it only shows once."""
+    return request.session.pop("flash", None)

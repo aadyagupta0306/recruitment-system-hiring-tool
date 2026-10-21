@@ -183,3 +183,99 @@ def count_by_status(db: Session) -> dict[str, int]:
     counts = {status.value: number for status, number in rows}
     counts["all"] = sum(n for key, n in counts.items() if key != RecordStatus.ARCHIVED.value)
     return counts
+
+
+
+# ---------- Status changes ----------
+
+class RoleActionError(ValueError):
+    """An action that isn't allowed, with a message to show the founder."""
+
+
+ALLOWED_MOVES = {
+    RecordStatus.DRAFT: {RecordStatus.OPEN, RecordStatus.ARCHIVED},
+    RecordStatus.OPEN: {RecordStatus.PAUSED, RecordStatus.CLOSED},
+    RecordStatus.PAUSED: {RecordStatus.OPEN, RecordStatus.CLOSED},
+    RecordStatus.CLOSED: {RecordStatus.OPEN, RecordStatus.ARCHIVED},
+    RecordStatus.ARCHIVED: {RecordStatus.DRAFT},
+}
+
+STATUS_DONE_MESSAGES = {
+    RecordStatus.OPEN: "Role is open. You can now run hiring rounds for it.",
+    RecordStatus.PAUSED: "Role paused. Nothing has been deleted.",
+    RecordStatus.CLOSED: "Role closed. You can reopen it any time.",
+    RecordStatus.ARCHIVED: "Role archived. It's hidden from the main list, but nothing has been deleted.",
+    RecordStatus.DRAFT: "Role restored to draft.",
+}
+
+
+def available_actions(role: JobRole) -> list[dict]:
+    """The status buttons to show for this role, in a sensible order."""
+    reopening = role.status in (RecordStatus.PAUSED, RecordStatus.CLOSED)
+    labels = {
+        RecordStatus.OPEN: "Reopen role" if reopening else "Open role",
+        RecordStatus.PAUSED: "Pause",
+        RecordStatus.CLOSED: "Close",
+        RecordStatus.ARCHIVED: "Archive",
+        RecordStatus.DRAFT: "Restore to draft",
+    }
+    order = [RecordStatus.OPEN, RecordStatus.PAUSED, RecordStatus.CLOSED,
+             RecordStatus.DRAFT, RecordStatus.ARCHIVED]
+    allowed = ALLOWED_MOVES[role.status]
+    return [
+        {"status": s.value, "label": labels[s], "primary": s == RecordStatus.OPEN}
+        for s in order if s in allowed
+    ]
+
+
+def change_status(db: Session, role: JobRole, new_status: RecordStatus, actor: User) -> JobRole:
+    if not actor.is_hiring_director:
+        raise RoleActionError("Only the Hiring Director can open, pause, close or archive roles.")
+    if new_status not in ALLOWED_MOVES[role.status]:
+        raise RoleActionError(f"A {role.status.value} role can't be moved to {new_status.value}.")
+    if new_status == RecordStatus.OPEN and role.owner_id is None:
+        raise RoleActionError("Assign a role owner before opening the role.")
+
+    before = role_snapshot(role)
+    role.status = new_status
+    db.flush()
+    record(db, actor=actor, action="job_role.status_changed", entity_type="job_role",
+           entity_id=role.id, before=before, after=role_snapshot(role))
+    return role
+
+
+# ---------- Editing ----------
+
+def role_to_values(role: JobRole) -> dict:
+    """Turn a saved role back into form values for the edit page."""
+    def text(value):
+        return "" if value is None else str(value)
+
+    return {
+        "title": role.title,
+        "employment_type": role.employment_type.value,
+        "owner_id": text(role.owner_id),
+        "positions_count": text(role.positions_count),
+        "description": text(role.description),
+        "responsibilities": text(role.responsibilities),
+        "required_skills": text(role.required_skills),
+        "compensation_min": text(role.compensation_min),
+        "compensation_max": text(role.compensation_max),
+        "compensation_unit": role.compensation_unit or "per month",
+        "default_task_policy": role.default_task_policy.value,
+        "default_interview_rounds": str(role.default_interview_rounds),
+        "portfolio_required": role.portfolio_required,
+        "internal_notes": text(role.internal_notes),
+    }
+
+
+def update_role(db: Session, role: JobRole, data: RoleInput, actor: User) -> JobRole:
+    if data.owner_id is not None and db.get(User, data.owner_id) is None:
+        raise RoleValidationError({"owner_id": "Choose a founder."})
+    before = role_snapshot(role)
+    for field, value in asdict(data).items():
+        setattr(role, field, value)
+    db.flush()
+    record(db, actor=actor, action="job_role.updated", entity_type="job_role",
+           entity_id=role.id, before=before, after=role_snapshot(role))
+    return role

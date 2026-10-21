@@ -66,3 +66,56 @@ def test_list_hides_archived_roles_and_counts_open_rounds(db_session):
 
     archived_titles = [row.role.title for row in role_service.list_roles(db_session, RecordStatus.ARCHIVED)]
     assert "Test Archived Role" in archived_titles
+
+
+
+# ---------- Status changes and editing ----------
+
+from services.roles import RoleActionError  # noqa: E402
+
+
+def make_role(db_session, founder, **overrides):
+    values = form(owner_id=str(founder.id))
+    values.update(overrides)
+    return role_service.create_role(db_session, RoleInput.from_form(values), actor=founder)
+
+
+def test_hiring_director_can_open_a_draft_role(db_session):
+    director = make_user(db_session)  # factory user is the Hiring Director
+    role = make_role(db_session, director)
+    role_service.change_status(db_session, role, RecordStatus.OPEN, actor=director)
+    assert role.status == RecordStatus.OPEN
+
+
+def test_other_founders_cannot_change_status(db_session):
+    director = make_user(db_session)
+    other = make_user(db_session, email="other@test.being")
+    other.is_hiring_director = False
+    role = make_role(db_session, director)
+    with pytest.raises(RoleActionError):
+        role_service.change_status(db_session, role, RecordStatus.OPEN, actor=other)
+
+
+def test_draft_role_cannot_jump_straight_to_closed(db_session):
+    director = make_user(db_session)
+    role = make_role(db_session, director)
+    with pytest.raises(RoleActionError):
+        role_service.change_status(db_session, role, RecordStatus.CLOSED, actor=director)
+
+
+def test_role_needs_an_owner_before_opening(db_session):
+    director = make_user(db_session)
+    role = make_role(db_session, director, owner_id="")
+    with pytest.raises(RoleActionError):
+        role_service.change_status(db_session, role, RecordStatus.OPEN, actor=director)
+
+
+def test_editing_a_role_is_audited(db_session):
+    director = make_user(db_session)
+    role = make_role(db_session, director)
+    role_service.update_role(db_session, role, RoleInput.from_form(form(title="Test Senior Designer")), actor=director)
+    assert role.title == "Test Senior Designer"
+    log = db_session.scalar(select(AuditLog).where(AuditLog.action == "job_role.updated",
+                                                   AuditLog.entity_id == role.id))
+    assert log.before["title"] == "Test Graphic Designer"
+    assert log.after["title"] == "Test Senior Designer"

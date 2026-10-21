@@ -28,7 +28,7 @@
 
   <div class="card mt-5 overflow-x-auto">
     {% if rows %}
-      <table class="w-full min-w-[760px] text-left text-sm">
+      <table class="w-full min-w-190 text-left text-sm">
         <thead class="border-b border-line text-xs uppercase tracking-wide text-muted">
           <tr>
             <th class="px-5 py-3 font-medium">Role</th>
@@ -45,7 +45,7 @@
             {% set role = row.role %}
             <tr class="border-b border-line last:border-0 hover:bg-canvas">
               <td class="px-5 py-4">
-                <div class="font-medium">{{ role.title }}</div>
+                <a href="/roles/{{ role.id }}" class="font-medium hover:underline">{{ role.title }}</a>
                 {% if role.required_skills %}
                   <div class="mt-0.5 max-w-xs truncate text-xs text-muted">{{ role.required_skills }}</div>
                 {% endif %}

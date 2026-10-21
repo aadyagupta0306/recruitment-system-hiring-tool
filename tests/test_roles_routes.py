@@ -45,3 +45,39 @@ def test_invalid_form_shows_the_errors(signed_in_client):
     })
     assert response.status_code == 400
     assert "Give the role a title." in response.text
+
+
+
+def _make_role(db_session, founder, title="Test Role Page"):
+    data = RoleInput.from_form({"title": title, "employment_type": "intern",
+                                "default_task_policy": "optional", "owner_id": str(founder.id)})
+    return role_service.create_role(db_session, data, actor=founder)
+
+
+def test_role_page_shows_status_actions(signed_in_client, db_session):
+    client, founder = signed_in_client
+    role = _make_role(db_session, founder)
+    response = client.get(f"/roles/{role.id}")
+    assert response.status_code == 200
+    assert "Open role" in response.text
+
+
+def test_opening_a_role_from_its_page(signed_in_client, db_session):
+    client, founder = signed_in_client
+    role = _make_role(db_session, founder)
+    response = client.post(f"/roles/{role.id}/status", data={"status": "open"}, follow_redirects=False)
+    assert response.status_code == 303
+    db_session.refresh(role)
+    assert role.status.value == "open"
+
+
+def test_editing_a_role_through_the_form(signed_in_client, db_session):
+    client, founder = signed_in_client
+    role = _make_role(db_session, founder)
+    response = client.post(f"/roles/{role.id}/edit", data={
+        "title": "Test Renamed Role", "employment_type": "intern",
+        "default_task_policy": "required", "owner_id": str(founder.id),
+    }, follow_redirects=False)
+    assert response.status_code == 303
+    db_session.refresh(role)
+    assert role.title == "Test Renamed Role"
