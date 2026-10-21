@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Job roles · BEING. Recruitment{% endblock %}
+{% block content %}
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Job roles</h1>
+      <p class="mt-1.5 text-sm text-muted">Set a role up once. Every hiring round, form and workflow starts here.</p>
+    </div>
+    <a href="/roles/new" class="btn-primary">New role</a>
+  </header>
+
+  {% if request.query_params.get("created") %}
+    <p class="mt-6 rounded-lg bg-ok-soft px-4 py-3 text-sm text-ok">
+      Role created as a draft. Add a hiring round when you're ready to open it.
+    </p>
+  {% endif %}
+
+  <nav aria-label="Filter by status" class="mt-7 flex flex-wrap gap-2">
+    {% for key, label in tabs %}
+      <a href="/roles?status={{ key }}"
+         class="rounded-full border px-3.5 py-1.5 text-sm {% if key == current %}border-ink bg-ink text-white{% else %}border-line bg-paper hover:border-ink{% endif %}">
+        {{ label }}
+        <span class="ml-1 {% if key == current %}text-neutral-300{% else %}text-muted{% endif %}">{{ counts.get(key, 0) }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  <div class="card mt-5 overflow-x-auto">
+    {% if rows %}
+      <table class="w-full min-w-[760px] text-left text-sm">
+        <thead class="border-b border-line text-xs uppercase tracking-wide text-muted">
+          <tr>
+            <th class="px-5 py-3 font-medium">Role</th>
+            <th class="px-3 py-3 font-medium">Type</th>
+            <th class="px-3 py-3 font-medium">Owner</th>
+            <th class="px-3 py-3 font-medium">Open rounds</th>
+            <th class="px-3 py-3 font-medium">Applicants</th>
+            <th class="px-3 py-3 font-medium">Trial task</th>
+            <th class="px-3 py-3 font-medium">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% set role = row.role %}
+            <tr class="border-b border-line last:border-0 hover:bg-canvas">
+              <td class="px-5 py-4">
+                <div class="font-medium">{{ role.title }}</div>
+                {% if role.required_skills %}
+                  <div class="mt-0.5 max-w-xs truncate text-xs text-muted">{{ role.required_skills }}</div>
+                {% endif %}
+              </td>
+              <td class="px-3 py-4">{{ ui.EMPLOYMENT_LABELS[role.employment_type.value] }}</td>
+              <td class="px-3 py-4">{{ role.owner.full_name if role.owner else "—" }}</td>
+              <td class="px-3 py-4">{{ row.open_rounds }}</td>
+              <td class="px-3 py-4">{{ row.applicants }}</td>
+              <td class="px-3 py-4">{{ ui.TASK_POLICY_LABELS[role.default_task_policy.value] }}</td>
+              <td class="px-3 py-4">{{ ui.status_badge(role.status) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="px-6 py-14 text-center">
+        <p class="font-medium">No roles here yet</p>
+        <p class="mt-1 text-sm text-muted">Start with a role like Graphic Designer or Video Editor.</p>
+        <a href="/roles/new" class="btn-secondary mt-5">New role</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

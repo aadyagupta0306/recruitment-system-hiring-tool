@@ -16,3 +16,23 @@ def db_session():
         session.close()
         transaction.rollback()
         connection.close()
+
+
+
+@pytest.fixture
+def signed_in_client(db_session):
+    """A browser that's signed in as a test founder, using the test database session."""
+    from fastapi.testclient import TestClient
+
+    from database.connection import get_db
+    from main import app
+    from routes.deps import current_user
+    from tests.factories import make_user
+
+    founder = make_user(db_session)
+    app.dependency_overrides[get_db] = lambda: db_session
+    app.dependency_overrides[current_user] = lambda: founder
+    try:
+        yield TestClient(app), founder
+    finally:
+        app.dependency_overrides.clear()

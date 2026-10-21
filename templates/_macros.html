@@ -1,0 +1,17 @@
+{% set EMPLOYMENT_LABELS = {"intern": "Intern", "freelancer": "Freelancer", "full_time": "Full-time"} %}
+{% set TASK_POLICY_LABELS = {"required": "Required", "optional": "Optional", "not_applicable": "Not applicable"} %}
+
+{% macro status_badge(status) -%}
+  {%- set styles = {
+    "draft": "bg-neutral-100 text-neutral-700",
+    "open": "bg-ok-soft text-ok",
+    "paused": "bg-warn-soft text-warn",
+    "closed": "bg-neutral-100 text-muted",
+    "archived": "bg-neutral-100 text-muted",
+  } -%}
+  <span class="badge {{ styles.get(status.value, 'bg-neutral-100 text-muted') }}">{{ status.value | capitalize }}</span>
+{%- endmacro %}
+
+{% macro field_error(errors, name) -%}
+  {% if errors.get(name) %}<p class="mt-1.5 text-sm text-bad">{{ errors[name] }}</p>{% endif %}
+{%- endmacro %}
