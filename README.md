@@ -31,4 +31,5 @@ pytest
 
 ## Status
 - [x] Phase 0 — Project setup and database connection
-- [ ] Phase 1 — Database foundation
+- [x] Phase 1 — Database foundation (31 tables, 40 tests)
+- [ ] Phase 2 — Role and hiring-round management

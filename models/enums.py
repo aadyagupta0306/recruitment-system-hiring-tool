@@ -162,3 +162,31 @@ class ContractStatus(str, Enum):
     SIGNED = "signed"
     CANCELLED = "cancelled"
     NOT_APPLICABLE = "not_applicable"
+
+
+
+class EmailStatus(str, Enum):
+    DRAFT = "draft"
+    AWAITING_APPROVAL = "awaiting_approval"
+    APPROVED = "approved"
+    SENT = "sent"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class JobType(str, Enum):
+    TASK_DEADLINE_REMINDER = "task_deadline_reminder"  # 6 hours before deadline
+    TASK_DEADLINE_PASSED = "task_deadline_passed"
+    TASK_REVIEW_OVERDUE = "task_review_overdue"        # submitted, unreviewed for 48h
+    INTERVIEW_REMINDER_24H = "interview_reminder_24h"
+    INTERVIEW_REMINDER_1H = "interview_reminder_1h"
+    FORM_AUTO_CLOSE = "form_auto_close"
+    HIRING_SUMMARY = "hiring_summary"                  # daily/weekly digest
+
+
+class JobStatus(str, Enum):
+    PENDING = "pending"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
