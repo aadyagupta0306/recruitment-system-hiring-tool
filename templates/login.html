@@ -1,0 +1,20 @@
+{% extends "auth_base.html" %}
+{% block title %}Sign in · BEING. Recruitment{% endblock %}
+{% block content %}
+  <div class="card p-7">
+    <h1 class="font-display text-xl font-semibold">Sign in</h1>
+    <p class="mt-1.5 text-sm text-muted">Use the BEING. company Google account.</p>
+
+    {% if error == "not_allowed" %}
+      <p class="mt-5 rounded-lg bg-bad-soft px-3 py-2.5 text-sm text-bad">
+        That Google account doesn't have access. Sign in with the company account.
+      </p>
+    {% elif error %}
+      <p class="mt-5 rounded-lg bg-bad-soft px-3 py-2.5 text-sm text-bad">
+        Sign-in didn't complete. Please try again.
+      </p>
+    {% endif %}
+
+    <a href="/auth/google" class="btn-primary mt-6 w-full">Continue with Google</a>
+  </div>
+{% endblock %}

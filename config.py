@@ -1,0 +1,21 @@
+"""All app settings, read from .env."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
+
+def _required(name: str) -> str:
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(f"{name} is not set. Check your .env file.")
+    return value
+
+
+GOOGLE_CLIENT_ID = _required("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = _required("GOOGLE_CLIENT_SECRET")
+SESSION_SECRET = _required("SESSION_SECRET")
+ALLOWED_LOGIN_EMAIL = os.getenv("ALLOWED_LOGIN_EMAIL", "info@beingcompany.in").strip().lower()
+HTTPS_ONLY = os.getenv("HTTPS_ONLY", "false").lower() == "true"

@@ -1,0 +1,27 @@
+{% extends "auth_base.html" %}
+{% block title %}Who's working? · BEING. Recruitment{% endblock %}
+{% block content %}
+  <div class="card p-7">
+    <h1 class="font-display text-xl font-semibold">Who's working?</h1>
+    <p class="mt-1.5 text-sm text-muted">Everything you do will be recorded under your name.</p>
+
+    <form method="post" action="/who" class="mt-6 grid grid-cols-2 gap-3">
+      {% for founder in founders %}
+        <button type="submit" name="user_id" value="{{ founder.id }}"
+                class="flex flex-col items-center gap-2 rounded-xl border border-line px-3 py-5 transition hover:border-ink">
+          <span class="flex size-11 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white">
+            {{ founder.full_name[0] }}
+          </span>
+          <span class="text-sm font-medium">{{ founder.full_name }}</span>
+          {% if founder.is_hiring_director %}
+            <span class="badge bg-canvas text-muted">Hiring Director</span>
+          {% endif %}
+        </button>
+      {% else %}
+        <p class="col-span-2 text-sm text-muted">No founders set up yet. Run the seed script.</p>
+      {% endfor %}
+    </form>
+
+    <a href="/logout" class="mt-6 block text-center text-sm text-muted underline">Sign out</a>
+  </div>
+{% endblock %}

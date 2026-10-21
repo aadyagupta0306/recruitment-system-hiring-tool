@@ -1,17 +1,41 @@
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 
+import config
 from database.connection import check_connection
+from models import User
+from routes import auth
+from routes.deps import LoginRequired, PersonRequired, current_user
+from templating import templates
 
 BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(title="BEING. RMS")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=config.SESSION_SECRET,
+    session_cookie="being_rms_session",
+    max_age=60 * 60 * 24 * 7,  # stay signed in for 7 days
+    same_site="lax",
+    https_only=config.HTTPS_ONLY,
+)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
-templates = Jinja2Templates(directory=BASE_DIR / "templates")
+app.include_router(auth.router)
+
+
+# Not signed in -> login page. Signed in but no person picked -> "Who's working?"
+@app.exception_handler(LoginRequired)
+async def send_to_login(request: Request, exc: LoginRequired):
+    return RedirectResponse("/login", status_code=303)
+
+
+@app.exception_handler(PersonRequired)
+async def send_to_who(request: Request, exc: PersonRequired):
+    return RedirectResponse("/who", status_code=303)
 
 
 def database_is_up() -> bool:
@@ -23,14 +47,16 @@ def database_is_up() -> bool:
 
 @app.get("/health")
 def health():
-    """Used by Render to check the app is alive."""
+    """Used by Render to check the app is alive. Public on purpose."""
     if database_is_up():
         return {"status": "ok", "database": "connected"}
     return JSONResponse({"status": "error", "database": "unreachable"}, status_code=503)
 
 
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request):
+def home(request: Request, user: User = Depends(current_user)):
     return templates.TemplateResponse(
-        request, "home.html", {"db_ok": database_is_up(), "active": "dashboard"}
+        request,
+        "home.html",
+        {"db_ok": database_is_up(), "active": "dashboard", "user": user},
     )
