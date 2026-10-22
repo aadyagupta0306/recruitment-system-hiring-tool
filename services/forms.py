@@ -364,3 +364,26 @@ def discard_draft(db: Session, version: FormVersion, actor: User) -> None:
     db.delete(version)
     db.flush()
     db.expire(form, ["versions"])
+
+
+
+# ---------- For the builder screen ----------
+
+QUESTION_TYPE_CHOICES = [
+    ("short_text", "Short answer"), ("long_text", "Paragraph"),
+    ("multiple_choice", "Multiple choice (pick one)"), ("checkboxes", "Checkboxes (pick many)"),
+    ("dropdown", "Dropdown"), ("link", "Link"), ("file_upload", "File upload"),
+    ("date", "Date"), ("number", "Number"), ("email", "Email"), ("phone", "Phone"),
+]
+
+
+def state_label(form: Form) -> str:
+    """A one-line summary, e.g. 'Live (v1) · v2 draft in progress'."""
+    live, draft = published_version(form), draft_version(form)
+    if live and draft:
+        return f"Live (v{live.version_number}) · v{draft.version_number} draft in progress"
+    if live:
+        return f"Live (v{live.version_number})"
+    if draft:
+        return "Draft, not published yet"
+    return "Not live"

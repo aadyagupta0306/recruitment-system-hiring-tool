@@ -95,9 +95,18 @@
           <dd class="mt-1 font-medium">{{ role.owner.full_name if role.owner else "—" }}</dd>
         </div>
 
-        <div>
+                <div>
           <dt class="text-muted">Application form</dt>
-          <dd class="mt-1 font-medium">Not created yet <span class="font-normal text-muted">· Phase 3</span></dd>
+          <dd class="mt-1">
+            {% if form %}
+              <a href="/forms/{{ form.id }}" class="font-medium underline">Open form builder</a>
+              <div class="mt-0.5 text-muted">{{ form_state }}</div>
+            {% else %}
+              <form method="post" action="/rounds/{{ hiring_round.id }}/form">
+                <button type="submit" class="btn-secondary h-9">Create form</button>
+              </form>
+            {% endif %}
+          </dd>
         </div>
       </dl>
     </section>

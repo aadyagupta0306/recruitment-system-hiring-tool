@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Form · {{ hiring_round.name }} · BEING. Recruitment{% endblock %}
+{% block content %}
+  <nav class="text-sm text-muted">
+    <a href="/roles" class="hover:text-ink">Job roles</a>
+    <span class="mx-1.5">/</span>
+    <a href="/roles/{{ role.id }}" class="hover:text-ink">{{ role.title }}</a>
+    <span class="mx-1.5">/</span>
+    <a href="/rounds/{{ hiring_round.id }}" class="hover:text-ink">{{ hiring_round.name }}</a>
+  </nav>
+
+  <header class="mt-3">
+    <p class="text-sm text-muted">Application form</p>
+    <h1 class="mt-1 font-display text-3xl font-semibold tracking-tight md:text-4xl">{{ form.title }}</h1>
+    <p class="mt-2 text-sm text-muted">{{ state }}</p>
+  </header>
+
+  {% if message %}
+    <p class="mt-6 rounded-lg px-4 py-3 text-sm {% if message.kind == 'error' %}bg-bad-soft text-bad{% else %}bg-ok-soft text-ok{% endif %}">
+      {{ message.text }}
+    </p>
+  {% endif %}
+
+  <div class="mt-7 grid items-start gap-6 lg:grid-cols-3">
+
+    <div class="flex min-w-0 flex-col gap-4 lg:col-span-2">
+      {% if versions | length > 1 %}
+        <nav aria-label="Versions" class="flex flex-wrap gap-2">
+          {% for v in versions %}
+            <a href="/forms/{{ form.id }}?version={{ v.version_number }}"
+               class="rounded-full border px-3.5 py-1.5 text-sm {% if v.id == shown.id %}border-ink bg-ink text-white{% else %}border-line bg-paper hover:border-ink{% endif %}">
+              v{{ v.version_number }} · {{ v.status.value | capitalize }}
+            </a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+
+      {% include "forms/_questions.html" %}
+    </div>
+
+    <aside class="flex flex-col gap-6">
+      <section class="card flex flex-col gap-4 p-6">
+        <h2 class="font-display text-lg font-semibold">Publishing</h2>
+
+        {% if draft %}
+          <p class="text-sm text-muted">
+            {% if published %}
+              You're working on v{{ draft.version_number }}. Candidates keep seeing v{{ published.version_number }} until you publish.
+            {% else %}
+              This form isn't live yet.
+            {% endif %}
+          </p>
+
+          {% if problems %}
+            <ul class="list-disc rounded-lg bg-warn-soft py-3 pr-4 pl-8 text-sm text-warn">
+              {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+
+          <form method="post" action="/forms/{{ form.id }}/publish">
+            <button type="submit" class="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40"
+                    {% if problems or not user.is_hiring_director %}disabled{% endif %}>
+              Publish v{{ draft.version_number }}
+            </button>
+          </form>
+          {% if not user.is_hiring_director %}
+            <p class="text-xs text-muted">Only the Hiring Director can publish.</p>
+          {% endif %}
+
+          {% if versions | length > 1 %}
+            <form method="post" action="/forms/{{ form.id }}/discard"
+                  onsubmit="return confirm('Discard this draft? Your changes will be lost.')">
+              <button type="submit" class="btn-secondary w-full">Discard draft</button>
+            </form>
+          {% endif %}
+
+        {% else %}
+          <p class="text-sm text-muted">
+            {% if published %}Version {{ published.version_number }} is live. {% endif %}
+            Published versions never change, so past answers stay exact. To make changes, start a new draft.
+          </p>
+          <form method="post" action="/forms/{{ form.id }}/new-draft">
+            <button type="submit" class="btn-primary w-full">Edit form (new draft)</button>
+          </form>
+        {% endif %}
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Form details</h2>
+        <p class="mt-1 text-sm text-muted">Shown at the top of the application page.</p>
+        <form method="post" action="/forms/{{ form.id }}/details" class="mt-4 flex flex-col gap-4">
+          <div>
+            <label for="form-title" class="label">Title</label>
+            <input id="form-title" name="title" class="input" value="{{ form.title }}" required>
+          </div>
+          <div>
+            <label for="form-intro" class="label">Intro</label>
+            <textarea id="form-intro" name="intro_text" rows="5" class="input h-auto py-2.5"
+                      placeholder="A few lines about the role and BEING.">{{ form.intro_text or '' }}</textarea>
+          </div>
+          <div><button type="submit" class="btn-secondary">Save details</button></div>
+        </form>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

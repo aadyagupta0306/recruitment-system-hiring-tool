@@ -1,0 +1,65 @@
+{% macro editor(action, values, question_types, file_types, prefix, submit_label, system=False, portfolio=False) %}
+<form hx-post="{{ action }}" hx-target="#questions" hx-swap="outerHTML"
+      class="group flex flex-col gap-4" data-type="{{ values.question_type }}">
+
+  {% if not system %}
+    <div>
+      <label for="{{ prefix }}-type" class="label">Question type</label>
+      <select id="{{ prefix }}-type" name="question_type" class="input"
+              onchange="this.form.dataset.type = this.value">
+        {% for value, label in question_types %}
+          <option value="{{ value }}" {% if values.question_type == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  {% endif %}
+
+  <div>
+    <label for="{{ prefix }}-label" class="label">Question</label>
+    <input id="{{ prefix }}-label" name="label" class="input" value="{{ values.label or '' }}" required>
+  </div>
+
+  <div>
+    <label for="{{ prefix }}-help" class="label">Hint <span class="font-normal text-muted">(optional)</span></label>
+    <input id="{{ prefix }}-help" name="help_text" class="input" value="{{ values.help_text or '' }}"
+           placeholder="Shown under the question">
+  </div>
+
+  {% if not system %}
+    <div class="hidden group-data-[type=multiple_choice]:block group-data-[type=checkboxes]:block group-data-[type=dropdown]:block">
+      <label for="{{ prefix }}-options" class="label">Choices</label>
+      <textarea id="{{ prefix }}-options" name="options_text" rows="4" class="input h-auto py-2.5"
+                placeholder="One choice per line">{{ values.options_text or '' }}</textarea>
+    </div>
+
+    <div class="hidden group-data-[type=file_upload]:block">
+      <fieldset>
+        <legend class="label">Allowed files</legend>
+        <div class="flex flex-wrap gap-2">
+          {% for key, label in file_types.items() %}
+            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 text-sm has-checked:border-ink">
+              <input type="checkbox" name="allowed_types" value="{{ key }}" class="accent-ink"
+                     {% if key in (values.allowed_types or []) %}checked{% endif %}>
+              {{ label }}
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="mt-3 max-w-40">
+        <label for="{{ prefix }}-size" class="label">Max size (MB)</label>
+        <input id="{{ prefix }}-size" name="max_size_mb" type="number" min="1" max="25" class="input"
+               value="{{ values.max_size_mb or '10' }}">
+      </div>
+    </div>
+  {% endif %}
+
+  {% if not system or portfolio %}
+    <label class="flex items-center gap-2 text-sm">
+      <input type="checkbox" name="is_required" class="accent-ink" {% if values.is_required %}checked{% endif %}>
+      Required
+    </label>
+  {% endif %}
+
+  <div><button type="submit" class="btn-primary">{{ submit_label }}</button></div>
+</form>
+{% endmacro %}

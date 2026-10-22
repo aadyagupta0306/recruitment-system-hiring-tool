@@ -11,6 +11,7 @@ from services import workflow
 from services.rounds import RoundActionError, RoundInput, RoundValidationError
 from services.workflow import STAGE_TYPE_CHOICES, WorkflowError
 from templating import templates
+from services import forms as form_service
 
 router = APIRouter()
 
@@ -120,6 +121,8 @@ def round_page(round_id: int, request: Request,
         "task_policy": round_service.effective_task_policy(hiring_round),
         "interview_rounds": round_service.effective_interview_rounds(hiring_round),
         "stage_types": STAGE_TYPE_CHOICES,
+        "form": form_service.get_form(db, hiring_round),
+        "form_state": (form_service.state_label(f) if (f := form_service.get_form(db, hiring_round)) else None),
         "error": None,
         "message": pop_flash(request),
     })
