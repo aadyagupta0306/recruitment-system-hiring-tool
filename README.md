@@ -29,7 +29,12 @@ uvicorn main:app --reload```
 pytest
 ```
 
+## Deployment
+Hosted on Render (Singapore). Every push to `main` deploys automatically —
+run `pytest` before pushing. Secrets live in Render → Environment, never in Git.
+
 ## Status
 - [x] Phase 0 — Project setup and database connection
-- [x] Phase 1 — Database foundation (31 tables, 40 tests)
-- [ ] Phase 2 — Role and hiring-round management
+- [x] Phase 1 — Database foundation
+- [x] Phase 2 — Login, roles, hiring rounds, workflows, settings, Render deploy
+- [ ] Phase 3 — Application form builder
