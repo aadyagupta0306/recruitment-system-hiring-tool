@@ -1,0 +1,12 @@
+{% extends "public/base.html" %}
+{% block title %}Application received · BEING.{% endblock %}
+{% block content %}
+  <div class="card px-6 py-12 text-center">
+    <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-ok-soft text-xl text-ok" aria-hidden="true">✓</div>
+    <h1 class="mt-5 font-display text-2xl font-semibold">Thanks{% if first_name %}, {{ first_name }}{% endif %}!</h1>
+    <p class="mt-3 text-muted">
+      We've received your application for <span class="font-medium text-ink">{{ role.title }}</span>.
+      We'll reply within {{ hiring_round.response_days }} working days{% if email %} at {{ email }}{% endif %}.
+    </p>
+  </div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% macro field(item, value, error) %}
+{% set q = item.q %}
+{% set name = "q" ~ q.id %}
+{% set t = q.question_type.value %}
+{% set key = q.system_key.value if q.system_key is not none else "" %}
+{% set req = "required" if q.is_required else "" %}
+{% set invalid = 'aria-invalid="true"' if error else "" %}
+
+<div class="card p-5 {{ 'border-bad' if error }}">
+  {% if t in ["multiple_choice", "checkboxes"] %}
+    <fieldset>
+      <legend class="font-medium">
+        {{ q.label }}{% if q.is_required %}<span class="text-bad"> *</span>{% endif %}
+      </legend>
+      {% if q.help_text %}<p class="mt-1 text-sm text-muted">{{ q.help_text }}</p>{% endif %}
+      <div class="mt-3 flex flex-col gap-2">
+        {% for option in q.options %}
+          <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3.5 py-3 text-sm has-checked:border-ink has-checked:bg-canvas">
+            {% if t == "multiple_choice" %}
+              <input type="radio" name="{{ name }}" value="{{ option.value }}" class="size-4 accent-ink" {{ req }}
+                     {% if value == option.value %}checked{% endif %}>
+            {% else %}
+              <input type="checkbox" name="{{ name }}" value="{{ option.value }}" class="size-4 accent-ink"
+                     {% if value and option.value in value %}checked{% endif %}>
+            {% endif %}
+            {{ option.label }}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+  {% else %}
+    <label for="{{ name }}" class="font-medium">
+      {{ q.label }}{% if q.is_required %}<span class="text-bad"> *</span>{% endif %}
+    </label>
+    {% if q.help_text %}<p class="mt-1 text-sm text-muted">{{ q.help_text }}</p>{% endif %}
+
+    <div class="mt-3">
+      {% if t == "long_text" %}
+        <textarea id="{{ name }}" name="{{ name }}" rows="5" maxlength="5000" class="input h-auto py-2.5" {{ req }} {{ invalid }}>{{ value or '' }}</textarea>
+
+      {% elif t == "dropdown" %}
+        <select id="{{ name }}" name="{{ name }}" class="input" {{ req }} {{ invalid }}>
+          <option value="">Choose…</option>
+          {% for option in q.options %}
+            <option value="{{ option.value }}" {% if value == option.value %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+
+      {% elif t == "file_upload" %}
+        <input id="{{ name }}" name="{{ name }}" type="file" accept="{{ item.accept }}" {{ req }} {{ invalid }}
+               class="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ink file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-white">
+
+      {% else %}
+        {% set types = {"email": "email", "phone": "tel", "date": "date"} %}
+        {% set modes = {"link": "url", "number": "decimal"} %}
+        {% set autos = {"full_name": "name", "email": "email", "phone": "tel"} %}
+        <input id="{{ name }}" name="{{ name }}" type="{{ types.get(t, 'text') }}" class="input"
+               value="{{ value or '' }}" {{ req }} {{ invalid }}
+               {% if t in modes %}inputmode="{{ modes[t] }}"{% endif %}
+               {% if key in autos %}autocomplete="{{ autos[key] }}"{% endif %}
+               {% if t == "link" %}placeholder="https://"{% endif %}
+               {% if t == "short_text" %}maxlength="300"{% endif %}>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if error %}<p class="mt-2 text-sm text-bad">{{ error }}</p>{% endif %}
+</div>
+{% endmacro %}

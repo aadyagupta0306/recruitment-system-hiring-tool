@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Careers at BEING.{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+</head>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased">
+  <header class="border-b border-line bg-paper">
+    <div class="mx-auto flex max-w-2xl items-center justify-between px-5 py-4">
+      <span class="font-display text-xl font-bold tracking-tight">BEING.</span>
+      <span class="text-xs text-muted">Careers</span>
+    </div>
+  </header>
+  <main class="mx-auto max-w-2xl px-5 py-8 md:py-12">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="mx-auto max-w-2xl px-5 pb-10 text-xs text-muted">
+    BEING. · Questions? <a href="mailto:info@beingcompany.in" class="underline">info@beingcompany.in</a>
+  </footer>
+</body>
+</html>

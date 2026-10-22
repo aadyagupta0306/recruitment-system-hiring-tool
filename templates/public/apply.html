@@ -1,0 +1,54 @@
+{% extends "public/base.html" %}
+{% import "public/_fields.html" as f %}
+{% block title %}{{ form.title }}{% endblock %}
+{% block content %}
+  {% if preview %}
+    <div class="mb-6 rounded-lg bg-info-soft px-4 py-3 text-sm text-info">
+      Preview of v{{ version.version_number }} ({{ version.status.value }}). Candidates don't see this banner, and submitting is turned off.
+      <a href="/forms/{{ form.id }}" class="underline">Back to the builder</a>
+    </div>
+  {% endif %}
+
+  <p class="text-sm font-medium text-muted">{{ role.title }} · {{ employment_label }}</p>
+  <h1 class="mt-2 font-display text-3xl font-semibold tracking-tight md:text-4xl">{{ form.title }}</h1>
+  {% if form.intro_text %}
+    <p class="mt-4 whitespace-pre-line leading-relaxed">{{ form.intro_text }}</p>
+  {% endif %}
+  <p class="mt-4 text-sm text-muted">
+    We reply to every applicant within {{ hiring_round.response_days }} working days.
+    {% if hiring_round.closes_at %}Applications close {{ hiring_round.closes_at | ist_date }}.{% endif %}
+  </p>
+
+  {% if errors or consent_error %}
+    <div role="alert" class="mt-6 rounded-lg bg-bad-soft px-4 py-3 text-sm text-bad">
+      Please check the highlighted questions{% if has_files %}, and choose your files again{% endif %}.
+    </div>
+  {% endif %}
+
+  <form method="post" action="/apply/{{ hiring_round.public_token }}" enctype="multipart/form-data"
+        class="mt-8 flex flex-col gap-4" {% if preview %}onsubmit="return false"{% endif %}>
+
+    {% for item in fields %}
+      {{ f.field(item, values.get(item.q.id), errors.get(item.q.id)) }}
+    {% endfor %}
+
+    <section class="card p-5 text-sm {{ 'border-bad' if consent_error }}">
+      <h2 class="font-medium">How we use your information</h2>
+      <ul class="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-muted">
+        <li>We use your answers and files only to assess your application for this role and to contact you about it.</li>
+        <li>Only BEING.'s founders can see them.</li>
+        <li>If you're not selected, we keep your application for up to two years, then delete or anonymise it. If you join our talent pool, we keep it for as long as you agree.</li>
+        <li>You can ask to see or delete your data at any time by emailing
+          <a href="mailto:info@beingcompany.in" class="underline">info@beingcompany.in</a>.</li>
+      </ul>
+      <label class="mt-4 flex items-start gap-3">
+        <input type="checkbox" name="consent" class="mt-0.5 size-4 accent-ink" required {% if consent_checked %}checked{% endif %}>
+        <span>I agree to BEING. using my information as described above.</span>
+      </label>
+      {% if consent_error %}<p class="mt-2 text-bad">{{ consent_error }}</p>{% endif %}
+    </section>
+
+    <button type="submit" class="btn-primary mt-2 h-12 w-full text-base disabled:opacity-40"
+            {% if preview %}disabled{% endif %}>Submit application</button>
+  </form>
+{% endblock %}

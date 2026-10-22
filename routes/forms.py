@@ -11,6 +11,8 @@ from services import forms
 from services.forms import (FILE_TYPE_CHOICES, QUESTION_TYPE_CHOICES, FormError, QuestionInput,
                             QuestionValidationError)
 from templating import templates
+from routes.public import render_apply_page
+from services import apply as apply_service
 
 router = APIRouter()
 
@@ -95,6 +97,10 @@ def builder_page(form_id: int, request: Request, version: int | None = None,
         "problems": forms.publish_problems(db, draft) if draft else [],
         "state": forms.state_label(form), "message": pop_flash(request),
     }
+    accepting, reason, _ = apply_service.availability(db, form.hiring_round)
+    context["public_url"] = str(request.url_for("apply_page", token=form.hiring_round.public_token))
+    context["accepting"] = accepting
+    context["availability_note"] = apply_service.AVAILABILITY_NOTES[reason or "open"]
     context.update(_questions_context(shown))
     return templates.TemplateResponse(request, "forms/builder.html", context)
 
@@ -222,3 +228,13 @@ def restore_portfolio(version_id: int, request: Request,
                       db: Session = Depends(get_db), user: User = Depends(current_user)):
     version = _get(db, FormVersion, version_id, "Form version")
     return _change(request, db, version, lambda: forms.restore_portfolio(db, version, actor=user))
+
+
+
+# ---------- Preview ----------
+
+@router.get("/forms/{form_id}/preview", response_class=HTMLResponse)
+def preview(form_id: int, request: Request, version: int | None = None,
+            db: Session = Depends(get_db), user: User = Depends(current_user)):
+    form = _get(db, ApplicationForm, form_id, "Form")
+    return render_apply_page(request, form.hiring_round, _version_to_show(form, version), preview=True)

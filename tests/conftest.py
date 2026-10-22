@@ -36,3 +36,19 @@ def signed_in_client(db_session):
         yield TestClient(app), founder
     finally:
         app.dependency_overrides.clear()
+
+
+
+@pytest.fixture
+def public_client(db_session):
+    """A browser that is NOT signed in, using the test database session."""
+    from fastapi.testclient import TestClient
+
+    from database.connection import get_db
+    from main import app
+
+    app.dependency_overrides[get_db] = lambda: db_session
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()

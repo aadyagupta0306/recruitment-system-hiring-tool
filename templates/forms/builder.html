@@ -1,5 +1,8 @@
+
 {% extends "base.html" %}
+
 {% block title %}Form · {{ hiring_round.name }} · BEING. Recruitment{% endblock %}
+
 {% block content %}
   <nav class="text-sm text-muted">
     <a href="/roles" class="hover:text-ink">Job roles</a>
@@ -39,6 +42,24 @@
     </div>
 
     <aside class="flex flex-col gap-6">
+
+      <section class="card flex flex-col gap-3 p-6">
+        <h2 class="font-display text-lg font-semibold">Share</h2>
+
+        <a href="/forms/{{ form.id }}/preview?version={{ shown.version_number }}" target="_blank" rel="noopener"
+           class="btn-secondary">Preview v{{ shown.version_number }}</a>
+
+        <label for="public-link" class="label mt-2 mb-0">Public link</label>
+        <div class="flex gap-2">
+          <input id="public-link" class="input" value="{{ public_url }}" readonly onclick="this.select()">
+          <button type="button" class="btn-secondary shrink-0"
+                  onclick="navigator.clipboard.writeText(document.getElementById('public-link').value); this.textContent = 'Copied'">
+            Copy
+          </button>
+        </div>
+        <p class="text-sm {{ 'text-ok' if accepting else 'text-muted' }}">{{ availability_note }}</p>
+      </section>
+
       <section class="card flex flex-col gap-4 p-6">
         <h2 class="font-display text-lg font-semibold">Publishing</h2>
 
@@ -53,7 +74,9 @@
 
           {% if problems %}
             <ul class="list-disc rounded-lg bg-warn-soft py-3 pr-4 pl-8 text-sm text-warn">
-              {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+              {% for problem in problems %}
+                <li>{{ problem }}</li>
+              {% endfor %}
             </ul>
           {% endif %}
 
@@ -63,6 +86,7 @@
               Publish v{{ draft.version_number }}
             </button>
           </form>
+
           {% if not user.is_hiring_director %}
             <p class="text-xs text-muted">Only the Hiring Director can publish.</p>
           {% endif %}
@@ -79,6 +103,7 @@
             {% if published %}Version {{ published.version_number }} is live. {% endif %}
             Published versions never change, so past answers stay exact. To make changes, start a new draft.
           </p>
+
           <form method="post" action="/forms/{{ form.id }}/new-draft">
             <button type="submit" class="btn-primary w-full">Edit form (new draft)</button>
           </form>
@@ -88,19 +113,25 @@
       <section class="card p-6">
         <h2 class="font-display text-lg font-semibold">Form details</h2>
         <p class="mt-1 text-sm text-muted">Shown at the top of the application page.</p>
+
         <form method="post" action="/forms/{{ form.id }}/details" class="mt-4 flex flex-col gap-4">
           <div>
             <label for="form-title" class="label">Title</label>
             <input id="form-title" name="title" class="input" value="{{ form.title }}" required>
           </div>
+
           <div>
             <label for="form-intro" class="label">Intro</label>
             <textarea id="form-intro" name="intro_text" rows="5" class="input h-auto py-2.5"
                       placeholder="A few lines about the role and BEING.">{{ form.intro_text or '' }}</textarea>
           </div>
-          <div><button type="submit" class="btn-secondary">Save details</button></div>
+
+          <div>
+            <button type="submit" class="btn-secondary">Save details</button>
+          </div>
         </form>
       </section>
+
     </aside>
   </div>
 {% endblock %}
