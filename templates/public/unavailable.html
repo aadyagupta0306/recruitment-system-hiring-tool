@@ -6,6 +6,9 @@
     {% if reason == "closed" %}
       <h1 class="mt-2 font-display text-2xl font-semibold">Applications have closed</h1>
       <p class="mt-3 text-muted">Applications for this role closed on {{ hiring_round.closes_at | ist_date }}.</p>
+    {% elif reason == "form_closed" %}
+      <h1 class="mt-2 font-display text-2xl font-semibold">Applications have closed</h1>
+      <p class="mt-3 text-muted">This role is no longer accepting applications.</p>
     {% elif reason == "not_yet" %}
       <h1 class="mt-2 font-display text-2xl font-semibold">Opening soon</h1>
       <p class="mt-3 text-muted">Applications open on {{ hiring_round.opens_at | ist_date }}.</p>

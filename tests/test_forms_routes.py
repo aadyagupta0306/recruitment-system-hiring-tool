@@ -83,3 +83,17 @@ def test_publishing_from_the_page(signed_in_client, db_session):
     db_session.expire_all()
     assert forms.published_version(form) is not None
     assert "Live (v1)" in client.get(f"/forms/{form.id}").text
+
+
+
+def test_closing_the_form_from_the_builder(signed_in_client, db_session):
+    client, founder = signed_in_client
+    lookups.ensure_defaults(db_session)
+    form = _form(db_session, founder)
+    forms.publish(db_session, forms.draft_version(form), actor=founder)
+
+    response = client.post(f"/forms/{form.id}/close", follow_redirects=False)
+    assert response.status_code == 303
+    db_session.expire_all()
+    assert forms.published_version(form) is None
+    assert "Reopen v1" in client.get(f"/forms/{form.id}").text

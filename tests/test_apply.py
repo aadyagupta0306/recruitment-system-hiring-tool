@@ -26,9 +26,9 @@ def live_round(db, founder=None):
     role_service.change_status(db, role, RecordStatus.OPEN, actor=founder)
     hiring_round = round_service.create_round(
         db, role, RoundInput.from_form({"name": "Test Public Round", "closes_on": "2030-12-31"}), actor=founder)
-    round_service.change_status(db, hiring_round, RecordStatus.OPEN, actor=founder)
     form = forms.create_form(db, hiring_round, actor=founder)
     version = forms.publish(db, forms.draft_version(form), actor=founder)
+    round_service.change_status(db, hiring_round, RecordStatus.OPEN, actor=founder)
     return hiring_round, version
 
 
@@ -175,3 +175,22 @@ def test_renamed_files_are_refused(db_session):
     fake = upload("cv.pdf", content=b"this is not really a pdf")
     _, errors = check(version, form_data(version, cv=fake))
     assert "does not look like a real .pdf" in errors[question(version, S.RESUME).id]
+
+
+
+def test_closed_form_stops_applications(public_client, db_session):
+    founder = make_user(db_session)
+    hiring_round, version = live_round(db_session, founder=founder)
+    forms.close_form(db_session, version.form, actor=founder)
+    response = public_client.get(f"/apply/{hiring_round.public_token}")
+    assert "no longer accepting applications" in response.text
+    assert "Submit application" not in response.text
+
+
+def test_visiting_after_the_deadline_closes_the_round(public_client, db_session):
+    hiring_round, _ = live_round(db_session)
+    hiring_round.closes_at = now_utc() - timedelta(minutes=1)
+    db_session.flush()
+    public_client.get(f"/apply/{hiring_round.public_token}")
+    db_session.expire_all()
+    assert hiring_round.status == RecordStatus.CLOSED

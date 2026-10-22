@@ -144,3 +144,28 @@ def test_a_draft_can_only_be_discarded_when_another_version_exists(db_session):
 
     assert forms.draft_version(form) is None
     assert forms.published_version(form) is v1
+
+
+
+def test_live_form_can_be_closed_and_reopened(db_session):
+    founder, form = setup_form(db_session)
+    lookups.ensure_defaults(db_session)
+    v1 = forms.publish(db_session, forms.draft_version(form), actor=founder)
+
+    forms.close_form(db_session, form, actor=founder)
+    assert v1.status == FormVersionStatus.CLOSED
+    assert forms.published_version(form) is None
+    assert forms.state_label(form) == "Closed (v1)"
+
+    forms.reopen_form(db_session, form, actor=founder)
+    assert v1.status == FormVersionStatus.PUBLISHED
+
+
+def test_only_the_hiring_director_can_close_a_form(db_session):
+    founder, form = setup_form(db_session)
+    lookups.ensure_defaults(db_session)
+    forms.publish(db_session, forms.draft_version(form), actor=founder)
+    other = make_user(db_session, email="other@test.being")
+    other.is_hiring_director = False
+    with pytest.raises(FormError):
+        forms.close_form(db_session, form, actor=other)

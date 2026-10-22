@@ -108,6 +108,20 @@
             <button type="submit" class="btn-primary w-full">Edit form (new draft)</button>
           </form>
         {% endif %}
+
+        {% if published %}
+          <form method="post" action="/forms/{{ form.id }}/close"
+                onsubmit="return confirm('Close this form? The public link will stop accepting applications.')">
+            <button type="submit" class="btn-secondary w-full disabled:cursor-not-allowed disabled:opacity-40"
+                    {% if not user.is_hiring_director %}disabled{% endif %}>Close form</button>
+          </form>
+        {% elif closed %}
+          <p class="text-sm text-muted">v{{ closed.version_number }} is closed, so the link isn't accepting applications.</p>
+          <form method="post" action="/forms/{{ form.id }}/reopen">
+            <button type="submit" class="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40"
+                    {% if not user.is_hiring_director %}disabled{% endif %}>Reopen v{{ closed.version_number }}</button>
+          </form>
+        {% endif %}
       </section>
 
       <section class="card p-6">

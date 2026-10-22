@@ -8,6 +8,7 @@ from models.enums import QuestionType, SystemField
 from services import applications as application_service
 from services import apply as apply_service
 from services import forms, storage
+from services import rounds as round_service
 from templating import templates
 
 router = APIRouter()
@@ -72,6 +73,8 @@ def _discard_files(result):
 @router.get("/apply/{token}", response_class=HTMLResponse, name="apply_page")
 def apply_page(token: str, request: Request, db: Session = Depends(get_db)):
     hiring_round = _find_or_404(db, token)
+    if round_service.auto_close_if_past_deadline(db, hiring_round):
+        db.commit()
     accepting, reason, version = apply_service.availability(db, hiring_round)
     if not accepting:
         return _unavailable(request, hiring_round, reason)
@@ -81,6 +84,8 @@ def apply_page(token: str, request: Request, db: Session = Depends(get_db)):
 @router.post("/apply/{token}", response_class=HTMLResponse)
 async def submit_application(token: str, request: Request, db: Session = Depends(get_db)):
     hiring_round = _find_or_404(db, token)
+    if round_service.auto_close_if_past_deadline(db, hiring_round):
+        db.commit()
     accepting, reason, version = apply_service.availability(db, hiring_round)
     if not accepting:  # checked again on submit, so an old open tab can't sneak in
         return _unavailable(request, hiring_round, reason)

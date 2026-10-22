@@ -26,6 +26,13 @@ def round_form(**overrides):
     return values
 
 
+
+def publish_form(db, hiring_round, founder):
+    from services import forms, lookups
+    lookups.ensure_defaults(db)
+    form = forms.create_form(db, hiring_round, actor=founder)
+    forms.publish(db, forms.draft_version(form), actor=founder)
+
 def new_round(db, role, founder, **overrides):
     return round_service.create_round(db, role, RoundInput.from_form(round_form(**overrides)), actor=founder)
 
@@ -77,6 +84,7 @@ def test_round_cannot_open_until_its_role_is_open(db_session):
 
     with pytest.raises(RoundActionError):
         round_service.change_status(db_session, hiring_round, RecordStatus.OPEN, actor=founder)
+    publish_form(db_session, hiring_round, founder)
 
     role_service.change_status(db_session, role, RecordStatus.OPEN, actor=founder)
     round_service.change_status(db_session, hiring_round, RecordStatus.OPEN, actor=founder)
@@ -111,7 +119,8 @@ def test_two_rounds_of_one_role_can_be_open_together(db_session):
     role_service.change_status(db_session, role, RecordStatus.OPEN, actor=founder)
     first = new_round(db_session, role, founder, name="Test Round A")
     second = new_round(db_session, role, founder, name="Test Round B")
-
+    publish_form(db_session, first, founder)
+    publish_form(db_session, second, founder)
     for hiring_round in (first, second):
         round_service.change_status(db_session, hiring_round, RecordStatus.OPEN, actor=founder)
     assert first.status == second.status == RecordStatus.OPEN
@@ -162,3 +171,41 @@ def test_round_in_an_archived_role_cannot_be_duplicated(db_session):
 
     with pytest.raises(RoundActionError):
         round_service.duplicate_round(db_session, source, actor=founder)
+
+
+
+from datetime import timedelta  # noqa: E402
+
+from services.clock import now_utc  # noqa: E402
+
+
+def test_round_cannot_open_without_a_published_form(db_session):
+    founder = make_user(db_session)
+    role = make_role(db_session, founder)
+    role_service.change_status(db_session, role, RecordStatus.OPEN, actor=founder)
+    hiring_round = new_round(db_session, role, founder)
+
+    with pytest.raises(RoundActionError) as exc:
+        round_service.change_status(db_session, hiring_round, RecordStatus.OPEN, actor=founder)
+    assert "Publish the application form" in str(exc.value)
+
+    publish_form(db_session, hiring_round, founder)
+    round_service.change_status(db_session, hiring_round, RecordStatus.OPEN, actor=founder)
+    assert hiring_round.status == RecordStatus.OPEN
+
+
+def test_open_round_closes_itself_after_its_deadline(db_session):
+    founder = make_user(db_session)
+    role = make_role(db_session, founder)
+    role_service.change_status(db_session, role, RecordStatus.OPEN, actor=founder)
+    hiring_round = new_round(db_session, role, founder)
+    publish_form(db_session, hiring_round, founder)
+    round_service.change_status(db_session, hiring_round, RecordStatus.OPEN, actor=founder)
+
+    hiring_round.closes_at = now_utc() - timedelta(minutes=1)
+    assert round_service.auto_close_if_past_deadline(db_session, hiring_round) is True
+    assert hiring_round.status == RecordStatus.CLOSED
+    log = db_session.scalar(select(AuditLog).where(AuditLog.action == "hiring_round.auto_closed",
+                                                   AuditLog.entity_id == hiring_round.id))
+    assert log.actor_id is None  # done by the system
+    assert round_service.auto_close_if_past_deadline(db_session, hiring_round) is False  # only once

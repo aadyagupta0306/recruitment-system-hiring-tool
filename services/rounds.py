@@ -192,6 +192,10 @@ def change_status(db: Session, hiring_round: HiringRound, new_status: RecordStat
             raise RoundActionError("Open the job role first, then its rounds.")
         if hiring_round.closes_at and hiring_round.closes_at <= now_utc():
             raise RoundActionError("The closing date has already passed. Change it before opening the round.")
+        from services import forms as form_service  # imported here to keep module loading simple
+        form = form_service.get_form(db, hiring_round)
+        if form is None or form_service.published_version(form) is None:
+            raise RoundActionError("Publish the application form before opening the round.")
 
     before = round_snapshot(hiring_round)
     hiring_round.status = new_status
@@ -261,3 +265,21 @@ def duplicate_round(db: Session, source: HiringRound, actor: User) -> HiringRoun
     record(db, actor=actor, action="hiring_round.duplicated", entity_type="hiring_round",
            entity_id=copy.id, after=round_snapshot(copy), note=f"Copied from round #{source.id}")
     return copy
+
+
+
+# ---------- Closing automatically ----------
+
+def auto_close_if_past_deadline(db: Session, hiring_round: HiringRound, now=None) -> bool:
+    """Close an open round whose closing date has passed. Returns True if it closed it."""
+    now = now or now_utc()
+    if (hiring_round.status != RecordStatus.OPEN or hiring_round.closes_at is None
+            or hiring_round.closes_at > now):
+        return False
+    before = round_snapshot(hiring_round)
+    hiring_round.status = RecordStatus.CLOSED
+    db.flush()
+    record(db, actor=None, action="hiring_round.auto_closed", entity_type="hiring_round",
+           entity_id=hiring_round.id, before=before, after=round_snapshot(hiring_round),
+           note="Closing date passed")
+    return True

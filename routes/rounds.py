@@ -115,6 +115,8 @@ async def edit_round(round_id: int, request: Request,
 def round_page(round_id: int, request: Request,
                db: Session = Depends(get_db), user: User = Depends(current_user)):
     hiring_round = _get_round(db, round_id)
+    if round_service.auto_close_if_past_deadline(db, hiring_round):
+        db.commit()
     return templates.TemplateResponse(request, "rounds/detail.html", {
         "user": user, "active": "roles",
         "hiring_round": hiring_round, "role": hiring_round.job_role,

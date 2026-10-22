@@ -26,6 +26,7 @@ AVAILABILITY_NOTES = {
     "not_open": "Not accepting yet. The role and the round must be open, and the form published.",
     "not_yet": "The round's opening date hasn't arrived yet.",
     "closed": "The round's closing date has passed.",
+    "form_closed": "The form is closed, so the link isn't accepting applications.",
 }
 
 
@@ -36,17 +37,21 @@ def find_round(db: Session, token: str) -> HiringRound | None:
 
 
 def availability(db: Session, hiring_round: HiringRound, now=None):
-    """Returns (accepting?, reason, live version). Reason is None, 'not_open', 'not_yet' or 'closed'."""
+    """Returns (accepting?, reason, live version).
+    Reason is None, 'closed', 'form_closed', 'not_open' or 'not_yet'."""
     now = now or now_utc()
     form = forms.get_form(db, hiring_round)
     live = forms.published_version(form) if form else None
+
+    if hiring_round.closes_at and now > hiring_round.closes_at:
+        return False, "closed", live
+    if live is None and form is not None and forms.closed_version(form) is not None:
+        return False, "form_closed", None
     if (live is None or hiring_round.status != RecordStatus.OPEN
             or hiring_round.job_role.status != RecordStatus.OPEN):
         return False, "not_open", live
     if hiring_round.opens_at and now < hiring_round.opens_at:
         return False, "not_yet", live
-    if hiring_round.closes_at and now > hiring_round.closes_at:
-        return False, "closed", live
     return True, None, live
 
 

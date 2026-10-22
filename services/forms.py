@@ -379,11 +379,55 @@ QUESTION_TYPE_CHOICES = [
 
 def state_label(form: Form) -> str:
     """A one-line summary, e.g. 'Live (v1) · v2 draft in progress'."""
-    live, draft = published_version(form), draft_version(form)
+    live, draft, closed = published_version(form), draft_version(form), closed_version(form)
     if live and draft:
         return f"Live (v{live.version_number}) · v{draft.version_number} draft in progress"
     if live:
         return f"Live (v{live.version_number})"
+    if closed and draft:
+        return f"Closed (v{closed.version_number}) · v{draft.version_number} draft in progress"
+    if closed:
+        return f"Closed (v{closed.version_number})"
     if draft:
         return "Draft, not published yet"
     return "Not live"
+
+
+
+# ---------- Closing and reopening ----------
+
+def closed_version(form: Form) -> FormVersion | None:
+    """The most recent closed version, if any."""
+    closed = [v for v in form.versions if v.status == FormVersionStatus.CLOSED]
+    return max(closed, key=lambda v: v.version_number) if closed else None
+
+
+def close_form(db: Session, form: Form, actor: User) -> FormVersion:
+    """Stop accepting applications right away. The version itself is kept exactly as it was."""
+    if not actor.is_hiring_director:
+        raise FormError("Only the Hiring Director can close or reopen a form.")
+    live = published_version(form)
+    if live is None:
+        raise FormError("There's no live version to close.")
+    before = _snapshot(live)
+    live.status = FormVersionStatus.CLOSED
+    live.closed_at = now_utc()
+    db.flush()
+    _log(db, actor, "closed", live, before)
+    return live
+
+
+def reopen_form(db: Session, form: Form, actor: User) -> FormVersion:
+    if not actor.is_hiring_director:
+        raise FormError("Only the Hiring Director can close or reopen a form.")
+    if published_version(form) is not None:
+        raise FormError("The form is already live.")
+    version = closed_version(form)
+    if version is None:
+        raise FormError("There's no closed version to reopen.")
+    before = _snapshot(version)
+    version.status = FormVersionStatus.PUBLISHED
+    version.closed_at = None
+    db.flush()
+    _log(db, actor, "reopened", version, before)
+    return version

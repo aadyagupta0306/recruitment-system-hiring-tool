@@ -37,4 +37,5 @@ run `pytest` before pushing. Secrets live in Render → Environment, never in Gi
 - [x] Phase 0 — Project setup and database connection
 - [x] Phase 1 — Database foundation
 - [x] Phase 2 — Login, roles, hiring rounds, workflows, settings, Render deploy
-- [ ] Phase 3 — Application form builder
+- [x] Phase 3 — Application form builder, public form, file storage, saving applications
+- [ ] Phase 4 — Candidate database and review dashboard

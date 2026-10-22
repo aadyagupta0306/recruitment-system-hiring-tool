@@ -13,6 +13,7 @@ from services.forms import (FILE_TYPE_CHOICES, QUESTION_TYPE_CHOICES, FormError,
 from templating import templates
 from routes.public import render_apply_page
 from services import apply as apply_service
+from services import rounds as round_service
 
 router = APIRouter()
 
@@ -87,6 +88,8 @@ def create_form(round_id: int, request: Request,
 def builder_page(form_id: int, request: Request, version: int | None = None,
                  db: Session = Depends(get_db), user: User = Depends(current_user)):
     form = _get(db, ApplicationForm, form_id, "Form")
+    if round_service.auto_close_if_past_deadline(db, form.hiring_round):
+        db.commit()
     shown = _version_to_show(form, version)
     draft = forms.draft_version(form)
     context = {
@@ -96,6 +99,7 @@ def builder_page(form_id: int, request: Request, version: int | None = None,
         "published": forms.published_version(form),
         "problems": forms.publish_problems(db, draft) if draft else [],
         "state": forms.state_label(form), "message": pop_flash(request),
+        "closed": forms.closed_version(form),
     }
     accepting, reason, _ = apply_service.availability(db, form.hiring_round)
     context["public_url"] = str(request.url_for("apply_page", token=form.hiring_round.public_token))
@@ -238,3 +242,34 @@ def preview(form_id: int, request: Request, version: int | None = None,
             db: Session = Depends(get_db), user: User = Depends(current_user)):
     form = _get(db, ApplicationForm, form_id, "Form")
     return render_apply_page(request, form.hiring_round, _version_to_show(form, version), preview=True)
+
+
+
+# ---------- Close / reopen ----------
+
+@router.post("/forms/{form_id}/close")
+def close_form(form_id: int, request: Request,
+               db: Session = Depends(get_db), user: User = Depends(current_user)):
+    form = _get(db, ApplicationForm, form_id, "Form")
+    try:
+        forms.close_form(db, form, actor=user)
+    except FormError as exc:
+        flash(request, str(exc), "error")
+        return RedirectResponse(f"/forms/{form.id}", status_code=303)
+    db.commit()
+    flash(request, "Form closed. The public link has stopped accepting applications.")
+    return RedirectResponse(f"/forms/{form.id}", status_code=303)
+
+
+@router.post("/forms/{form_id}/reopen")
+def reopen_form(form_id: int, request: Request,
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    form = _get(db, ApplicationForm, form_id, "Form")
+    try:
+        version = forms.reopen_form(db, form, actor=user)
+    except FormError as exc:
+        flash(request, str(exc), "error")
+        return RedirectResponse(f"/forms/{form.id}", status_code=303)
+    db.commit()
+    flash(request, f"Version {version.version_number} is live again.")
+    return RedirectResponse(f"/forms/{form.id}", status_code=303)
