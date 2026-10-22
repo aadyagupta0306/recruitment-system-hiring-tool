@@ -48,8 +48,20 @@
         </select>
 
       {% elif t == "file_upload" %}
-        <input id="{{ name }}" name="{{ name }}" type="file" accept="{{ item.accept }}" {{ req }} {{ invalid }}
-               class="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ink file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-white">
+        {% set max_mb = (q.settings or {}).get("max_size_mb", 10) %}
+        <label for="{{ name }}"
+               class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed bg-canvas px-4 py-7 text-center transition hover:border-ink has-focus-visible:border-ink has-focus-visible:ring-2 has-focus-visible:ring-ink/20 {{ 'border-bad' if error else 'border-line' }}">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-muted">
+            <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3"/>
+          </svg>
+          <span class="text-sm font-medium" data-file-name>Tap to choose a file</span>
+          <span class="text-xs text-muted">
+            {{ item.accept | replace(".", "") | upper | replace(",", ", ") }} · up to {{ max_mb }} MB
+          </span>
+          <input id="{{ name }}" name="{{ name }}" type="file" accept="{{ item.accept }}" class="sr-only" {{ req }} {{ invalid }}
+                 onchange="this.closest('label').querySelector('[data-file-name]').textContent = this.files.length ? '✓ ' + this.files[0].name : 'Tap to choose a file'">
+        </label>
 
       {% else %}
         {% set types = {"email": "email", "phone": "tel", "date": "date"} %}
