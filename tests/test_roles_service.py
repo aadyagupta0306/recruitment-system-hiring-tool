@@ -119,3 +119,22 @@ def test_editing_a_role_is_audited(db_session):
                                                    AuditLog.entity_id == role.id))
     assert log.before["title"] == "Test Graphic Designer"
     assert log.after["title"] == "Test Senior Designer"
+
+
+
+def test_duplicating_a_role_copies_its_setup_as_a_draft(db_session):
+    director = make_user(db_session)
+    source = make_role(db_session, director)
+    role_service.change_status(db_session, source, RecordStatus.OPEN, actor=director)
+
+    copy = role_service.duplicate_role(db_session, source, actor=director)
+
+    assert copy.id != source.id
+    assert copy.title == "Test Graphic Designer (copy)"
+    assert copy.status == RecordStatus.DRAFT
+    assert copy.owner_id == source.owner_id
+    assert copy.default_task_policy == source.default_task_policy
+    assert copy.rounds == []
+    log = db_session.scalar(select(AuditLog).where(AuditLog.action == "job_role.duplicated",
+                                                   AuditLog.entity_id == copy.id))
+    assert log.note == f"Copied from role #{source.id}"

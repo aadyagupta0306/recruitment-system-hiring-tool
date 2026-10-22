@@ -81,3 +81,15 @@ def test_editing_a_role_through_the_form(signed_in_client, db_session):
     assert response.status_code == 303
     db_session.refresh(role)
     assert role.title == "Test Renamed Role"
+
+
+
+def test_duplicating_a_role_from_its_page(signed_in_client, db_session):
+    client, founder = signed_in_client
+    role = _make_role(db_session, founder, title="Test Dup Source")
+    response = client.post(f"/roles/{role.id}/duplicate", follow_redirects=False)
+
+    assert response.status_code == 303
+    copy = db_session.scalar(select(JobRole).where(JobRole.title == "Test Dup Source (copy)"))
+    assert copy is not None
+    assert response.headers["location"] == f"/roles/{copy.id}"

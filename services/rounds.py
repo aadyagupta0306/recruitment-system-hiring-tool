@@ -199,3 +199,65 @@ def change_status(db: Session, hiring_round: HiringRound, new_status: RecordStat
     record(db, actor=actor, action="hiring_round.status_changed", entity_type="hiring_round",
            entity_id=hiring_round.id, before=before, after=round_snapshot(hiring_round))
     return hiring_round
+
+
+
+# ---------- Editing ----------
+
+def round_to_values(hiring_round: HiringRound) -> dict:
+    """Turn a saved round back into form values for the edit page."""
+    def day(value):
+        return value.astimezone(IST).date().isoformat() if value else ""
+
+    return {
+        "name": hiring_round.name,
+        "opens_on": day(hiring_round.opens_at),
+        "closes_on": day(hiring_round.closes_at),
+        "response_days": str(hiring_round.response_days),
+        "task_policy": hiring_round.task_policy.value if hiring_round.task_policy else "inherit",
+        "interview_rounds": str(hiring_round.interview_rounds) if hiring_round.interview_rounds else "inherit",
+    }
+
+
+def update_round(db: Session, hiring_round: HiringRound, data: RoundInput, actor: User) -> HiringRound:
+    if hiring_round.status == RecordStatus.ARCHIVED:
+        raise RoundActionError("Restore this round to draft before editing it.")
+    before = round_snapshot(hiring_round)
+    hiring_round.name = data.name
+    hiring_round.opens_at = start_of_day_ist(data.opens_on) if data.opens_on else None
+    hiring_round.closes_at = end_of_day_ist(data.closes_on) if data.closes_on else None
+    hiring_round.response_days = data.response_days
+    hiring_round.task_policy = data.task_policy
+    hiring_round.interview_rounds = data.interview_rounds
+    db.flush()
+    record(db, actor=actor, action="hiring_round.updated", entity_type="hiring_round",
+           entity_id=hiring_round.id, before=before, after=round_snapshot(hiring_round))
+    return hiring_round
+
+
+
+# ---------- Duplicating ----------
+
+def duplicate_round(db: Session, source: HiringRound, actor: User) -> HiringRound:
+    """A draft copy of a round's setup and workflow. Dates and applicants are not copied."""
+    role = source.job_role
+    if role.status == RecordStatus.ARCHIVED:
+        raise RoundActionError("Restore this role before adding a hiring round.")
+
+    copy = HiringRound(
+        job_role=role,
+        name=f"{source.name[:143]} (copy)",
+        status=RecordStatus.DRAFT,
+        response_days=source.response_days,
+        task_policy=source.task_policy,
+        interview_rounds=source.interview_rounds,
+    )
+    copy.stages = [
+        WorkflowStage(name=s.name, stage_type=s.stage_type, position=s.position)
+        for s in sorted(source.stages, key=lambda s: s.position)
+    ]
+    db.add(copy)
+    db.flush()
+    record(db, actor=actor, action="hiring_round.duplicated", entity_type="hiring_round",
+           entity_id=copy.id, after=round_snapshot(copy), note=f"Copied from round #{source.id}")
+    return copy

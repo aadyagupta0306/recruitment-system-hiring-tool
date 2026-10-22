@@ -279,3 +279,24 @@ def update_role(db: Session, role: JobRole, data: RoleInput, actor: User) -> Job
     record(db, actor=actor, action="job_role.updated", entity_type="job_role",
            entity_id=role.id, before=before, after=role_snapshot(role))
     return role
+
+
+
+# ---------- Duplicating ----------
+
+from dataclasses import fields as _fields  # noqa: E402
+
+# Every field on the role form, so the copy stays in sync if we add fields later
+ROLE_FORM_FIELDS = [f.name for f in _fields(RoleInput)]
+
+
+def duplicate_role(db: Session, source: JobRole, actor: User) -> JobRole:
+    """A draft copy of a role's setup. Rounds and applicants are not copied."""
+    copy = JobRole(**{name: getattr(source, name) for name in ROLE_FORM_FIELDS},
+                   status=RecordStatus.DRAFT)
+    copy.title = f"{source.title[:143]} (copy)"
+    db.add(copy)
+    db.flush()
+    record(db, actor=actor, action="job_role.duplicated", entity_type="job_role",
+           entity_id=copy.id, after=role_snapshot(copy), note=f"Copied from role #{source.id}")
+    return copy

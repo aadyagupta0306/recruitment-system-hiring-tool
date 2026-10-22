@@ -28,7 +28,13 @@
         · {{ role.default_interview_rounds }} interview round{{ "s" if role.default_interview_rounds > 1 }}
       </p>
     </div>
-    <a href="/roles/{{ role.id }}/edit" class="btn-secondary">Edit role</a>
+
+    <div class="flex flex-wrap gap-2">
+      <form method="post" action="/roles/{{ role.id }}/duplicate">
+        <button type="submit" class="btn-secondary">Duplicate</button>
+      </form>
+      <a href="/roles/{{ role.id }}/edit" class="btn-secondary">Edit role</a>
+    </div>
   </header>
 
   {% if message %}

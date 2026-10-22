@@ -1,0 +1,58 @@
+<section id="list-{{ item.category }}" class="card p-6">
+  <h2 class="font-display text-lg font-semibold">{{ item.title }}</h2>
+  <p class="mt-1 text-sm text-muted">{{ item.help }}</p>
+
+  {% if error %}
+    <p role="alert" class="mt-4 rounded-lg bg-bad-soft px-4 py-3 text-sm text-bad">{{ error }}</p>
+  {% endif %}
+
+  <ul class="mt-4 divide-y divide-line">
+    {% for option in item.options %}
+      <li class="flex flex-wrap items-center gap-2 py-2.5">
+        <div class="min-w-0 flex-1 text-sm">
+          <span class="{{ 'text-muted line-through' if not option.is_active }}">{{ option.label }}</span>
+          {% if not option.is_active %}<span class="badge ml-1.5 bg-neutral-100 text-muted">Hidden</span>{% endif %}
+        </div>
+
+        <div class="flex items-center gap-1">
+          <form hx-post="/settings/options/{{ option.id }}/move" hx-target="#list-{{ item.category }}" hx-swap="outerHTML">
+            <input type="hidden" name="direction" value="up">
+            <button type="submit" aria-label="Move {{ option.label }} up"
+                    class="flex size-8 items-center justify-center rounded-lg border border-line text-sm hover:border-ink disabled:cursor-not-allowed disabled:opacity-30"
+                    {% if loop.first %}disabled{% endif %}>↑</button>
+          </form>
+          <form hx-post="/settings/options/{{ option.id }}/move" hx-target="#list-{{ item.category }}" hx-swap="outerHTML">
+            <input type="hidden" name="direction" value="down">
+            <button type="submit" aria-label="Move {{ option.label }} down"
+                    class="flex size-8 items-center justify-center rounded-lg border border-line text-sm hover:border-ink disabled:cursor-not-allowed disabled:opacity-30"
+                    {% if loop.last %}disabled{% endif %}>↓</button>
+          </form>
+          <form hx-post="/settings/options/{{ option.id }}/toggle" hx-target="#list-{{ item.category }}" hx-swap="outerHTML">
+            <button type="submit" class="h-8 rounded-lg px-2.5 text-sm text-muted hover:bg-canvas hover:text-ink">
+              {{ "Hide" if option.is_active else "Show" }}
+            </button>
+          </form>
+        </div>
+
+        <details class="open:basis-full">
+          <summary class="cursor-pointer rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-canvas hover:text-ink">Rename</summary>
+          <form hx-post="/settings/options/{{ option.id }}/rename" hx-target="#list-{{ item.category }}" hx-swap="outerHTML"
+                class="mt-2 flex flex-wrap gap-2 pb-1">
+            <label for="rename-{{ option.id }}" class="sr-only">New name for {{ option.label }}</label>
+            <input id="rename-{{ option.id }}" name="label" class="input min-w-48 flex-1" value="{{ option.label }}" required>
+            <button type="submit" class="btn-primary">Save</button>
+          </form>
+        </details>
+      </li>
+    {% else %}
+      <li class="py-3 text-sm text-muted">No options yet. Run the seed script or add one below.</li>
+    {% endfor %}
+  </ul>
+
+  <form hx-post="/settings/lists/{{ item.category }}" hx-target="#list-{{ item.category }}" hx-swap="outerHTML"
+        class="mt-4 flex flex-wrap gap-2 rounded-xl bg-canvas p-3">
+    <label for="add-{{ item.category }}" class="sr-only">New option</label>
+    <input id="add-{{ item.category }}" name="label" class="input min-w-48 flex-1" placeholder="Add an option" required>
+    <button type="submit" class="btn-secondary">Add</button>
+  </form>
+</section>

@@ -141,3 +141,16 @@ async def edit_role(role_id: int, request: Request,
     db.commit()
     flash(request, "Changes saved.")
     return RedirectResponse(f"/roles/{role.id}", status_code=303)
+
+
+
+# ---------- Duplicate ----------
+
+@router.post("/{role_id}/duplicate")
+def duplicate_role(role_id: int, request: Request,
+                   db: Session = Depends(get_db), user: User = Depends(current_user)):
+    source = _get_role(db, role_id)
+    copy = role_service.duplicate_role(db, source, actor=user)
+    db.commit()
+    flash(request, "Copy created as a draft. Use Edit role to rename it and change anything that's different.")
+    return RedirectResponse(f"/roles/{copy.id}", status_code=303)

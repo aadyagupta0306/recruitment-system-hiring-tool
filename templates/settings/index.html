@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Settings · BEING. Recruitment{% endblock %}
+{% block content %}
+  <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Settings</h1>
+  <p class="mt-1.5 max-w-2xl text-sm text-muted">
+    The dropdown lists used across the system. Hidden options stop appearing on new forms and pickers,
+    but past applications keep their answers, so reports stay accurate.
+  </p>
+
+  <div class="mt-7 grid gap-6 lg:grid-cols-2">
+    {% for item in lists %}
+      {% include "settings/_lookup_card.html" %}
+    {% endfor %}
+  </div>
+{% endblock %}

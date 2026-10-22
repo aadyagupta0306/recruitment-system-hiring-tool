@@ -115,3 +115,50 @@ def test_two_rounds_of_one_role_can_be_open_together(db_session):
     for hiring_round in (first, second):
         round_service.change_status(db_session, hiring_round, RecordStatus.OPEN, actor=founder)
     assert first.status == second.status == RecordStatus.OPEN
+
+
+
+def test_editing_a_round_keeps_its_workflow_and_is_audited(db_session):
+    founder = make_user(db_session)
+    hiring_round = new_round(db_session, make_role(db_session, founder), founder)
+    round_service.update_round(db_session, hiring_round,
+                               RoundInput.from_form(round_form(name="Test Renamed Round",
+                                                               task_policy="not_applicable")),
+                               actor=founder)
+
+    assert hiring_round.name == "Test Renamed Round"
+    assert len(hiring_round.stages) == 5  # workflow not rebuilt
+    log = db_session.scalar(select(AuditLog).where(AuditLog.action == "hiring_round.updated",
+                                                   AuditLog.entity_id == hiring_round.id))
+    assert log.before["name"] == "Test Round"
+
+
+
+from services import workflow  # noqa: E402
+
+
+def test_duplicating_a_round_copies_its_workflow_but_not_its_dates(db_session):
+    founder = make_user(db_session)
+    source = new_round(db_session, make_role(db_session, founder), founder)
+    workflow.add_stage(db_session, source, "Portfolio call", "custom", actor=founder)
+    task = next(s for s in source.stages if s.name == "Trial task")
+    workflow.move_stage(db_session, task, "down", actor=founder)
+
+    copy = round_service.duplicate_round(db_session, source, actor=founder)
+
+    assert copy.name == "Test Round (copy)"
+    assert copy.status == RecordStatus.DRAFT
+    assert copy.opens_at is None and copy.closes_at is None
+    assert copy.public_token != source.public_token
+    assert [s.name for s in workflow.ordered_stages(copy)] == [s.name for s in workflow.ordered_stages(source)]
+    assert {s.id for s in copy.stages}.isdisjoint({s.id for s in source.stages})
+
+
+def test_round_in_an_archived_role_cannot_be_duplicated(db_session):
+    founder = make_user(db_session)
+    role = make_role(db_session, founder)
+    source = new_round(db_session, role, founder)
+    role.status = RecordStatus.ARCHIVED
+
+    with pytest.raises(RoundActionError):
+        round_service.duplicate_round(db_session, source, actor=founder)
