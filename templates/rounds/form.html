@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}New hiring round · BEING. Recruitment{% endblock %}
+{% block content %}
+  <a href="/roles/{{ role.id }}" class="text-sm text-muted hover:text-ink">← {{ role.title }}</a>
+  <h1 class="mt-3 font-display text-3xl font-semibold tracking-tight">New hiring round</h1>
+  <p class="mt-1.5 text-sm text-muted">One batch of hiring for {{ role.title }}, with its own deadline, form and pipeline.</p>
+
+  {% if errors %}
+    <p class="mt-6 rounded-lg bg-bad-soft px-4 py-3 text-sm text-bad">Please fix the highlighted fields.</p>
+  {% endif %}
+
+  <form method="post" action="/roles/{{ role.id }}/rounds/new" class="mt-7 flex max-w-3xl flex-col gap-6">
+
+    <section class="card flex flex-col gap-5 p-6">
+      <h2 class="font-display text-lg font-semibold">Basics</h2>
+
+      <div>
+        <label for="name" class="label">Round name</label>
+        <input id="name" name="name" class="input" value="{{ values.get('name', '') }}"
+               placeholder="e.g. {{ role.title }} – Nov 2026" required>
+        {{ ui.field_error(errors, "name") }}
+      </div>
+
+      <div class="grid gap-5 sm:grid-cols-3">
+        <div>
+          <label for="opens_on" class="label">Opens on</label>
+          <input id="opens_on" name="opens_on" type="date" class="input" value="{{ values.get('opens_on', '') }}">
+          {{ ui.field_error(errors, "opens_on") }}
+        </div>
+        <div>
+          <label for="closes_on" class="label">Closes on</label>
+          <input id="closes_on" name="closes_on" type="date" class="input" value="{{ values.get('closes_on', '') }}">
+          <p class="mt-1.5 text-xs text-muted">Closes at 11:59 pm India time.</p>
+          {{ ui.field_error(errors, "closes_on") }}
+        </div>
+        <div>
+          <label for="response_days" class="label">Reply within (working days)</label>
+          <input id="response_days" name="response_days" type="number" min="1" max="30" class="input" value="{{ values.get('response_days', '') }}">
+          <p class="mt-1.5 text-xs text-muted">Told to candidates when they apply.</p>
+          {{ ui.field_error(errors, "response_days") }}
+        </div>
+      </div>
+    </section>
+
+    <section class="card flex flex-col gap-5 p-6">
+      <h2 class="font-display text-lg font-semibold">Hiring process</h2>
+      <p class="-mt-3 text-sm text-muted">Leave these as the role's defaults unless this round is different.</p>
+
+      <fieldset>
+        <legend class="label">Trial task</legend>
+        <div class="flex flex-wrap gap-2">
+          {% set role_policy = ui.TASK_POLICY_LABELS[role.default_task_policy.value] %}
+          {% for value, label in [("inherit", "Same as role (" ~ role_policy ~ ")"), ("required", "Required"), ("optional", "Optional"), ("not_applicable", "Not applicable")] %}
+            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3.5 py-2.5 text-sm has-checked:border-ink has-checked:bg-canvas">
+              <input type="radio" name="task_policy" value="{{ value }}" class="accent-ink"
+                     {% if values.get('task_policy') == value %}checked{% endif %}>
+              {{ label }}
+            </label>
+          {% endfor %}
+        </div>
+        {{ ui.field_error(errors, "task_policy") }}
+      </fieldset>
+
+      <div class="sm:max-w-xs">
+        <label for="interview_rounds" class="label">Interview rounds</label>
+        <select id="interview_rounds" name="interview_rounds" class="input">
+          {% for value, label in [("inherit", "Same as role (" ~ role.default_interview_rounds ~ ")"), ("1", "1"), ("2", "2"), ("3", "3")] %}
+            <option value="{{ value }}" {% if values.get('interview_rounds')|string == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {{ ui.field_error(errors, "interview_rounds") }}
+      </div>
+
+      <p class="rounded-lg bg-canvas px-4 py-3 text-sm text-muted">
+        We'll build a starting workflow from these settings. You can rename, reorder or add stages afterwards.
+      </p>
+    </section>
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn-primary">Create round</button>
+      <a href="/roles/{{ role.id }}" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

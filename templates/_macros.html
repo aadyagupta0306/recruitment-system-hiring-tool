@@ -1,5 +1,6 @@
 {% set EMPLOYMENT_LABELS = {"intern": "Intern", "freelancer": "Freelancer", "full_time": "Full-time"} %}
 {% set TASK_POLICY_LABELS = {"required": "Required", "optional": "Optional", "not_applicable": "Not applicable"} %}
+{% set STAGE_TYPE_LABELS = {"review": "Review", "shortlist": "Shortlist", "task": "Trial task", "interview": "Interview", "decision": "Decision", "custom": "Custom"} %}
 
 {% macro status_badge(status) -%}
   {%- set styles = {
