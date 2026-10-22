@@ -25,12 +25,22 @@
     </div>
   {% endif %}
 
+  {% if general_error %}
+    <div role="alert" class="mt-6 rounded-lg bg-bad-soft px-4 py-3 text-sm text-bad">{{ general_error }}</div>
+  {% endif %}
+
   <form method="post" action="/apply/{{ hiring_round.public_token }}" enctype="multipart/form-data"
-        class="mt-8 flex flex-col gap-4" {% if preview %}onsubmit="return false"{% endif %}>
+        class="mt-8 flex flex-col gap-4"
+        data-preview="{{ 'true' if preview else 'false' }}"
+        onsubmit="if (this.dataset.preview === 'true') return false; const button = this.querySelector('[type=submit]'); button.disabled = true; button.textContent = 'Submitting…';">
 
     {% for item in fields %}
       {{ f.field(item, values.get(item.q.id), errors.get(item.q.id)) }}
     {% endfor %}
+
+    <div class="hidden" aria-hidden="true">
+      <label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
 
     <section class="card p-5 text-sm {{ 'border-bad' if consent_error }}">
       <h2 class="font-medium">How we use your information</h2>

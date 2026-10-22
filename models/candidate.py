@@ -84,6 +84,8 @@ class Application(TimestampMixin, Base):
     reviews: Mapped[list["ApplicationReview"]] = relationship(
         back_populates="application", cascade="all, delete-orphan"
     )
+    # When the candidate ticked the privacy consent box
+    consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
 
 class Answer(TimestampMixin, Base):

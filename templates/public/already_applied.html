@@ -1,0 +1,11 @@
+{% extends "public/base.html" %}
+{% block title %}Already applied · BEING.{% endblock %}
+{% block content %}
+  <div class="card px-6 py-12 text-center">
+    <h1 class="font-display text-2xl font-semibold">You have already applied</h1>
+    <p class="mt-3 text-muted">
+      We already have your application for <span class="font-medium text-ink">{{ role.title }}</span> in this round,
+      so there is no need to apply again. We'll reply within {{ hiring_round.response_days }} working days.
+    </p>
+  </div>
+{% endblock %}

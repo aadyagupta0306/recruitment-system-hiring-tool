@@ -8,7 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 import config
 from database.connection import check_connection
 from models import User
-from routes import auth, files, forms, public, roles, rounds, settings
+from routes import applications, auth, files, forms, public, roles, rounds, settings
 from routes.deps import LoginRequired, PersonRequired, current_user
 from templating import templates
 
@@ -36,6 +36,7 @@ app.include_router(settings.router)
 app.include_router(forms.router)
 app.include_router(public.router)
 app.include_router(files.router)
+app.include_router(applications.router)
 
 # Not signed in -> login page. Signed in but no person picked -> "Who's working?"
 @app.exception_handler(LoginRequired)
