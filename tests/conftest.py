@@ -52,3 +52,15 @@ def public_client(db_session):
         yield TestClient(app)
     finally:
         app.dependency_overrides.clear()
+
+
+
+@pytest.fixture(autouse=True)
+def memory_storage():
+    """Every test gets a fresh in-memory file store, so tests never touch Supabase Storage."""
+    from services import storage
+
+    store = storage.MemoryStore()
+    storage.set_store(store)
+    yield store
+    storage.set_store(None)

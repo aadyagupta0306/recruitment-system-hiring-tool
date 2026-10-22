@@ -12,6 +12,7 @@ from models.enums import QuestionType, RecordStatus, SystemField
 from services import forms
 from services.clock import now_utc
 from services.forms import FILE_EXTENSIONS
+from services import storage
 
 T = QuestionType
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -116,6 +117,11 @@ def _check(question: Question, raw):
             return None, "That file is empty."
         if size > max_mb * 1024 * 1024:
             return None, f"Keep the file under {max_mb} MB."
+        raw.file.seek(0)
+        head = raw.file.read(8)
+        raw.file.seek(0)
+        if not storage.looks_like(extension, head):
+            return None, f"This file does not look like a real .{extension} file. Please upload the original."
         return raw, None
 
     text = raw.strip()

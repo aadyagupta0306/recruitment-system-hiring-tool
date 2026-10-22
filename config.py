@@ -21,3 +21,13 @@ ALLOWED_LOGIN_EMAIL = os.getenv("ALLOWED_LOGIN_EMAIL", "info@beingcompany.in").s
 HTTPS_ONLY = os.getenv("HTTPS_ONLY", "false").lower() == "true"
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development").strip().lower()
 IS_PRODUCTION = ENVIRONMENT == "production"
+
+
+# File storage (Supabase Storage). "memory" keeps files in RAM — only for local experiments.
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "memory").strip().lower()
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "").strip()
+STORAGE_BUCKET = os.getenv("STORAGE_BUCKET", "candidate-files").strip()
+
+if IS_PRODUCTION and STORAGE_BACKEND != "supabase":
+    raise RuntimeError("Production must use STORAGE_BACKEND=supabase, or uploaded files would be lost.")

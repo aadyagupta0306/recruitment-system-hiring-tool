@@ -167,3 +167,11 @@ def test_founders_can_preview_the_form(signed_in_client, db_session):
     response = client.get(f"/forms/{version.form.id}/preview")
     assert response.status_code == 200
     assert "Preview of v1" in response.text
+
+
+
+def test_renamed_files_are_refused(db_session):
+    _, version = live_round(db_session)
+    fake = upload("cv.pdf", content=b"this is not really a pdf")
+    _, errors = check(version, form_data(version, cv=fake))
+    assert "does not look like a real .pdf" in errors[question(version, S.RESUME).id]
