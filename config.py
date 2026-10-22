@@ -19,3 +19,5 @@ GOOGLE_CLIENT_SECRET = _required("GOOGLE_CLIENT_SECRET")
 SESSION_SECRET = _required("SESSION_SECRET")
 ALLOWED_LOGIN_EMAIL = os.getenv("ALLOWED_LOGIN_EMAIL", "info@beingcompany.in").strip().lower()
 HTTPS_ONLY = os.getenv("HTTPS_ONLY", "false").lower() == "true"
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development").strip().lower()
+IS_PRODUCTION = ENVIRONMENT == "production"

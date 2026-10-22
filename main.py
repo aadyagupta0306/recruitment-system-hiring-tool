@@ -14,7 +14,12 @@ from templating import templates
 
 BASE_DIR = Path(__file__).resolve().parent
 
-app = FastAPI(title="BEING. RMS")
+app = FastAPI(
+    title="BEING. RMS",
+    docs_url=None if config.IS_PRODUCTION else "/docs",
+    redoc_url=None,
+    openapi_url=None if config.IS_PRODUCTION else "/openapi.json",
+)
 app.add_middleware(
     SessionMiddleware,
     secret_key=config.SESSION_SECRET,
