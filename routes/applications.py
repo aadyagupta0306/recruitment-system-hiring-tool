@@ -1,18 +1,22 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
 from models import Application, EmailMessage, StoredFile, User
-from models.enums import QuestionType, SystemField
-from routes.deps import current_user, pop_flash
+from models.enums import ApplicationOutcome, LookupCategory, QuestionType, SystemField
+from routes.deps import current_user, flash, pop_flash
 from services import applications as application_service
-from services import forms, pipeline
+from services import forms, lookups, pipeline
+from services import outcomes as outcome_service
+from services.outcomes import OutcomeError
 from templating import templates
 
 router = APIRouter()
 
+
+# ---------- Helpers ----------
 
 def _file_kind(content_type: str) -> str:
     """'pdf' and 'image' can be shown in the viewer; anything else is downloaded."""
@@ -27,6 +31,15 @@ def _file_item(db: Session, value) -> dict | None:
         return None
     return {"id": stored.id, "filename": stored.original_filename, "kind": _file_kind(stored.content_type)}
 
+
+def _group_label(application: Application) -> str:
+    """What 'Previous / Next' moves through: the board column, or the outcome group."""
+    if application.outcome in pipeline.ON_BOARD and application.current_stage is not None:
+        return application.current_stage.name
+    return application.outcome.value.replace("_", " ").capitalize()
+
+
+# ---------- The application page ----------
 
 @router.get("/applications/{application_id}", response_class=HTMLResponse)
 def application_page(application_id: int, request: Request,
@@ -48,9 +61,6 @@ def application_page(application_id: int, request: Request,
                      "file": file})
 
     prev_id, next_id, position, total = pipeline.neighbours(db, application)
-    on_board = application.outcome in pipeline.ON_BOARD and application.current_stage is not None
-    group_label = (application.current_stage.name if on_board
-                   else application.outcome.value.replace("_", " ").capitalize())
     upcoming = pipeline.next_stage(application)
     emails = db.scalars(select(EmailMessage).where(EmailMessage.application_id == application.id)
                         .order_by(EmailMessage.id)).all()
@@ -66,6 +76,47 @@ def application_page(application_id: int, request: Request,
         "next_stage_id": upcoming.id if upcoming else None,
         "history": pipeline.history_for(application),
         "prev_id": prev_id, "next_id": next_id, "position": position, "total": total,
-        "group_label": group_label,
+        "group_label": _group_label(application),
+        "outcome_actions": outcome_service.available_actions(application),
+        "rejection_reasons": lookups.list_options(db, LookupCategory.REJECTION_REASON, active_only=True),
         "message": pop_flash(request),
     })
+
+
+# ---------- Decisions (reject, on hold, withdrawn, talent pool, reactivate) ----------
+
+@router.post("/applications/{application_id}/outcome")
+def change_outcome(application_id: int, request: Request,
+                   outcome: str = Form(""), reason_id: str = Form(""), note: str = Form(""),
+                   db: Session = Depends(get_db), user: User = Depends(current_user)):
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(status_code=404, detail="Application not found")
+    here = f"/applications/{application.id}"
+
+    try:
+        new_outcome = ApplicationOutcome(outcome)
+    except ValueError:
+        flash(request, "Choose what you'd like to do.", "error")
+        return RedirectResponse(here, status_code=303)
+
+    name = application.candidate.full_name
+    group = _group_label(application)
+    prev_id, next_id, _, _ = pipeline.neighbours(db, application)  # worked out before the change
+
+    try:
+        outcome_service.change_outcome(db, application, new_outcome, actor=user,
+                                       reason_id=int(reason_id) if reason_id.isdigit() else None, note=note)
+    except OutcomeError as exc:
+        flash(request, str(exc), "error")
+        return RedirectResponse(here, status_code=303)
+    db.commit()
+
+    done = outcome_service.DONE_MESSAGES[new_outcome].format(name=name)
+    leaves_group = new_outcome not in (ApplicationOutcome.ON_HOLD, ApplicationOutcome.ACTIVE)
+    following = (next_id or prev_id) if leaves_group else None
+    if following:
+        flash(request, f"{done} Next up in {group}.")
+        return RedirectResponse(f"/applications/{following}", status_code=303)
+    flash(request, done)
+    return RedirectResponse(here, status_code=303)

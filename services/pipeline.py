@@ -69,7 +69,8 @@ def describe_change(change: StageChange, stage_names: dict[int, str]) -> str:
     if change.to_stage_id and change.to_stage_id != change.from_stage_id:
         parts.append(f"{stage_names.get(change.from_stage_id, '—')} → {stage_names.get(change.to_stage_id, 'a removed stage')}")
     if change.to_outcome and change.to_outcome != change.from_outcome:
-        parts.append(f"Marked {_outcome_label(change.to_outcome)}")
+        parts.append("Reactivated" if change.to_outcome == ApplicationOutcome.ACTIVE
+                     else f"Marked {_outcome_label(change.to_outcome)}")
     return " · ".join(parts) or "Updated"
 
 

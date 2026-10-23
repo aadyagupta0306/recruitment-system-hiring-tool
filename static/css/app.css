@@ -1077,6 +1077,9 @@
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
+  .group-data-\[choice\=rejected\]\:block:is(:where(.group)[data-choice="rejected"] *) {
+    display: block;
+  }
   .group-data-\[type\=checkboxes\]\:block:is(:where(.group)[data-type="checkboxes"] *) {
     display: block;
   }
