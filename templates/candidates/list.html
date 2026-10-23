@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Candidates · BEING. Recruitment{% endblock %}
+{% block content %}
+  <header>
+    <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Candidates</h1>
+    <p class="mt-1.5 text-sm text-muted">Every application across all roles and rounds.</p>
+  </header>
+
+  <form id="filters" action="/candidates" method="get"
+        hx-get="/candidates" hx-target="#results" hx-swap="outerHTML" hx-push-url="true"
+        hx-trigger="input changed delay:300ms from:#search, change"
+        class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+    <div class="sm:col-span-2">
+      <label for="search" class="sr-only">Search</label>
+      <input id="search" type="search" name="q" class="input" value="{{ filters.q }}"
+             placeholder="Search name, email or phone" autocomplete="off">
+    </div>
+
+    <div>
+      <label for="filter-role" class="sr-only">Role</label>
+      <select id="filter-role" name="role" class="input">
+        <option value="">All roles</option>
+        {% for role in roles %}
+          <option value="{{ role.id }}" {% if filters.role_id == role.id %}selected{% endif %}>{{ role.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="filter-round" class="sr-only">Round</label>
+      <select id="filter-round" name="round" class="input">
+        <option value="">All rounds</option>
+        {% for r in rounds %}
+          <option value="{{ r.id }}" {% if filters.round_id == r.id %}selected{% endif %}>{{ r.job_role.title }} · {{ r.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="filter-outcome" class="sr-only">Outcome</label>
+      <select id="filter-outcome" name="outcome" class="input">
+        <option value="">Any outcome</option>
+        {% for value, label in outcome_labels.items() %}
+          <option value="{{ value }}" {% if filters.outcome == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="filter-flag" class="sr-only">Flags</label>
+      <select id="filter-flag" name="flag" class="input">
+        <option value="">Any flags</option>
+        {% for value, label in flag_labels.items() %}
+          <option value="{{ value }}" {% if filters.flag == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <noscript><button type="submit" class="btn-secondary">Apply filters</button></noscript>
+  </form>
+
+  {% include "candidates/_results.html" %}
+{% endblock %}

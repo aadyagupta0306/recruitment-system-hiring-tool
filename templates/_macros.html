@@ -16,3 +16,16 @@
 {% macro field_error(errors, name) -%}
   {% if errors.get(name) %}<p class="mt-1.5 text-sm text-bad">{{ errors[name] }}</p>{% endif %}
 {%- endmacro %}
+
+
+{% macro outcome_badge(outcome) -%}
+  {%- set styles = {
+    "active": "bg-info-soft text-info",
+    "on_hold": "bg-warn-soft text-warn",
+    "rejected": "bg-bad-soft text-bad",
+    "withdrawn": "bg-neutral-100 text-muted",
+    "talent_pool": "bg-neutral-100 text-neutral-700",
+    "hired": "bg-ok-soft text-ok",
+  } -%}
+  <span class="badge {{ styles.get(outcome.value, 'bg-neutral-100 text-muted') }}">{{ outcome.value | replace("_", " ") | capitalize }}</span>
+{%- endmacro %}

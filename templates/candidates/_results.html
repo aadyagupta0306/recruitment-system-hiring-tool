@@ -1,0 +1,62 @@
+{% import "_macros.html" as ui %}
+<div id="results" class="mt-5">
+  <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+    <p>
+      {{ total }} application{{ "s" if total != 1 }}
+      {% if total > rows | length %}· showing the newest {{ rows | length }}{% endif %}
+    </p>
+    {% if filters.active %}<a href="/candidates" class="underline hover:text-ink">Clear filters</a>{% endif %}
+  </div>
+
+  <div class="card mt-3 overflow-x-auto">
+    {% if rows %}
+      <table class="w-full min-w-200 text-left text-sm">
+        <thead class="border-b border-line text-xs uppercase tracking-wide text-muted">
+          <tr>
+            <th class="px-5 py-3 font-medium">Candidate</th>
+            <th class="px-3 py-3 font-medium">Role · Round</th>
+            <th class="px-3 py-3 font-medium">Stage</th>
+            <th class="px-3 py-3 font-medium">Outcome</th>
+            <th class="px-3 py-3 font-medium">Expected pay</th>
+            <th class="px-3 py-3 font-medium">Applied</th>
+            <th class="px-3 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in rows %}
+            <tr class="border-b border-line last:border-0 hover:bg-canvas">
+              <td class="px-5 py-3.5">
+                <a href="/applications/{{ a.id }}" class="font-medium hover:underline">{{ a.candidate.full_name }}</a>
+                <div class="text-xs text-muted">{{ a.candidate.email }}</div>
+              </td>
+              <td class="px-3 py-3.5">
+                <div>{{ a.hiring_round.job_role.title }}</div>
+                <div class="text-xs text-muted">{{ a.hiring_round.name }}</div>
+              </td>
+              <td class="px-3 py-3.5">{{ a.current_stage.name if a.current_stage else "—" }}</td>
+              <td class="px-3 py-3.5">{{ ui.outcome_badge(a.outcome) }}</td>
+              <td class="px-3 py-3.5">{{ a.expected_pay or "—" }}</td>
+              <td class="px-3 py-3.5 whitespace-nowrap">{{ a.submitted_at | ist_date }}</td>
+              <td class="px-3 py-3.5">
+                <div class="flex flex-wrap gap-1">
+                  {% if a.is_repeat_applicant %}<span class="badge bg-info-soft text-info">Applied before</span>{% endif %}
+                  {% if a.candidate_id in flagged %}<span class="badge bg-warn-soft text-warn">Possible duplicate</span>{% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="px-6 py-14 text-center">
+        {% if filters.active %}
+          <p class="font-medium">No applications match these filters</p>
+          <a href="/candidates" class="btn-secondary mt-5">Clear filters</a>
+        {% else %}
+          <p class="font-medium">No applications yet</p>
+          <p class="mt-1 text-sm text-muted">They'll appear here as soon as candidates apply through a published form.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
