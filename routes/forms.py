@@ -201,7 +201,8 @@ async def edit_question(question_id: int, request: Request,
     form_data = await request.form()
     try:
         data = QuestionInput.from_form(dict(form_data), form_data.getlist("allowed_types"),
-                                       is_system=question.system_key is not None)
+                                       is_system=question.system_key is not None,
+                                       system_file=question.system_key == SystemField.RESUME)
         forms.update_question(db, question, data, actor=user)
     except QuestionValidationError as exc:
         return _questions_card(request, version, error=" ".join(exc.errors.values()))

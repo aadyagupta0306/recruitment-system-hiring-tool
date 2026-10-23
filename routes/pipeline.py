@@ -38,12 +38,16 @@ def pipeline_page(round_id: int, request: Request,
 def move_application(application_id: int, request: Request,
                      stage_id: str = Form(""), reason: str = Form(""), view: str = Form("application"),
                      db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Used by both the board (view=board, HTMX) and the application page (normal form)."""
+    """Used by the board (view=board, HTMX) and the application page (normal form)."""
     application = db.get(Application, application_id)
     if application is None:
         raise HTTPException(status_code=404, detail="Application not found")
 
     stage = db.get(WorkflowStage, int(stage_id)) if stage_id.isdigit() else None
+    name = application.candidate.full_name
+    old_stage_name = application.current_stage.name if application.current_stage else "this stage"
+    prev_id, next_id, _, _ = pipeline.neighbours(db, application)  # worked out before the move
+
     try:
         if stage is None:
             raise PipelineError("Choose a stage to move to.")
@@ -57,5 +61,10 @@ def move_application(application_id: int, request: Request,
     db.commit()
     if view == "board":
         return _board_card(request, db, application.hiring_round)
-    flash(request, f"Moved to {stage.name}.")
+
+    following = next_id or prev_id
+    if following:  # carry on with the next person who was in the same stage
+        flash(request, f"Moved {name} to {stage.name}. Next up in {old_stage_name}.")
+        return RedirectResponse(f"/applications/{following}", status_code=303)
+    flash(request, f"Moved {name} to {stage.name}. That was the last person in {old_stage_name}.")
     return RedirectResponse(f"/applications/{application.id}", status_code=303)

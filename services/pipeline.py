@@ -145,3 +145,22 @@ def build_board(db: Session, hiring_round: HiringRound) -> Board:
 
     closed = Counter(a.outcome.value for a in applications if a.outcome not in ON_BOARD)
     return Board(hiring_round, columns, dict(closed), len(on_board))
+
+
+
+# ---------- The quick review panel ----------
+
+def neighbours(db: Session, application: Application) -> tuple[int | None, int | None, int, int]:
+    """(previous id, next id, position, total) within the application's group.
+    The group is its board column if it's active/on hold, otherwise the round's same outcome."""
+    query = select(Application.id).where(Application.hiring_round_id == application.hiring_round_id)
+    if application.outcome in ON_BOARD:
+        query = query.where(Application.current_stage_id == application.current_stage_id,
+                            Application.outcome.in_(ON_BOARD))
+    else:
+        query = query.where(Application.outcome == application.outcome)
+    ids = list(db.scalars(query.order_by(Application.submitted_at, Application.id)))
+    if application.id not in ids:
+        return None, None, 0, 0
+    i = ids.index(application.id)
+    return (ids[i - 1] if i > 0 else None), (ids[i + 1] if i + 1 < len(ids) else None), i + 1, len(ids)

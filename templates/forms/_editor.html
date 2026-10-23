@@ -1,4 +1,4 @@
-{% macro editor(action, values, question_types, file_types, prefix, submit_label, system=False, portfolio=False) %}
+{% macro editor(action, values, question_types, file_types, prefix, submit_label, system=False, portfolio=False, file_settings=False) %}
 <form hx-post="{{ action }}" hx-target="#questions" hx-swap="outerHTML"
       class="group flex flex-col gap-4" data-type="{{ values.question_type }}">
 
@@ -31,7 +31,9 @@
       <textarea id="{{ prefix }}-options" name="options_text" rows="4" class="input h-auto py-2.5"
                 placeholder="One choice per line">{{ values.options_text or '' }}</textarea>
     </div>
+  {% endif %}
 
+  {% if not system or file_settings %}
     <div class="hidden group-data-[type=file_upload]:block">
       <fieldset>
         <legend class="label">Allowed files</legend>
@@ -44,6 +46,7 @@
             </label>
           {% endfor %}
         </div>
+        {% if file_settings %}<p class="mt-2 text-xs text-muted">Only PDFs and images can be previewed in the review panel.</p>{% endif %}
       </fieldset>
       <div class="mt-3 max-w-40">
         <label for="{{ prefix }}-size" class="label">Max size (MB)</label>

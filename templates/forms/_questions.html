@@ -69,7 +69,8 @@
             </summary>
             <div class="mt-3 pb-1.5">
               {{ ed.editor("/questions/" ~ q.id ~ "/edit", item.values, question_types, file_types,
-                           "q" ~ q.id, "Save", system=is_system, portfolio=is_portfolio) }}
+                           "q" ~ q.id, "Save", system=is_system, portfolio=is_portfolio,
+                           file_settings=(is_system and q.system_key.value == "resume")) }}
             </div>
           </details>
         {% endif %}

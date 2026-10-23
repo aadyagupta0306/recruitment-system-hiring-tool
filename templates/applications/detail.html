@@ -1,63 +1,123 @@
-
 {% extends "base.html" %}
 {% import "_macros.html" as ui %}
-
 {% block title %}{{ candidate.full_name }} · BEING. Recruitment{% endblock %}
-
 {% block content %}
   <nav class="text-sm text-muted">
     <a href="/roles/{{ role.id }}" class="hover:text-ink">{{ role.title }}</a>
     <span class="mx-1.5">/</span>
     <a href="/rounds/{{ hiring_round.id }}" class="hover:text-ink">{{ hiring_round.name }}</a>
+    <span class="mx-1.5">/</span>
+    <a href="/rounds/{{ hiring_round.id }}/pipeline" class="hover:text-ink">Pipeline</a>
   </nav>
 
-  <header class="mt-3 flex flex-wrap items-center gap-3">
-    <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">{{ candidate.full_name }}</h1>
-    <span class="badge bg-neutral-100 text-neutral-700">{{ application.current_stage.name if application.current_stage else "No stage" }}</span>
-    {% if application.is_repeat_applicant %}
-      <span class="badge bg-info-soft text-info">Applied before</span>
-    {% endif %}
-    {% if flags %}
-      <span class="badge bg-warn-soft text-warn">Possible duplicate</span>
+  <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">{{ candidate.full_name }}</h1>
+        {{ ui.outcome_badge(application.outcome) }}
+        {% if application.is_repeat_applicant %}<span class="badge bg-info-soft text-info">Applied before</span>{% endif %}
+        {% if flags %}<span class="badge bg-warn-soft text-warn">Possible duplicate</span>{% endif %}
+      </div>
+      <p class="mt-2 text-sm text-muted">
+        Applied {{ application.submitted_at | ist_date("%d %b %Y, %I:%M %p") }} · answered form v{{ application.form_version.version_number }}
+      </p>
+    </div>
+
+    {% if total > 1 %}
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-sm text-muted">{{ group_label }} · {{ position }} of {{ total }}</span>
+        {% if prev_id %}
+          <a href="/applications/{{ prev_id }}" data-nav-prev class="btn-secondary">← Previous</a>
+        {% else %}
+          <span class="btn-secondary pointer-events-none opacity-40" aria-disabled="true">← Previous</span>
+        {% endif %}
+        {% if next_id %}
+          <a href="/applications/{{ next_id }}" data-nav-next class="btn-primary">Next →</a>
+        {% else %}
+          <span class="btn-primary pointer-events-none opacity-40" aria-disabled="true">Next →</span>
+        {% endif %}
+      </div>
     {% endif %}
   </header>
-
-  <p class="mt-2 text-sm text-muted">
-    Applied {{ application.submitted_at | ist_date("%d %b %Y, %I:%M %p") }} · answered form v{{ application.form_version.version_number }}
-  </p>
 
   {% if message %}
     <p class="mt-6 rounded-lg px-4 py-3 text-sm {% if message.kind == 'error' %}bg-bad-soft text-bad{% else %}bg-ok-soft text-ok{% endif %}">{{ message.text }}</p>
   {% endif %}
 
+  {% macro file_button(file, label) -%}
+    {% if file.kind in ["pdf", "image"] %}
+      <button type="button" onclick="openFile(this)"
+              data-file-url="/files/{{ file.id }}/view" data-file-name="{{ file.filename }}" data-file-kind="{{ file.kind }}"
+              class="flex w-full items-center gap-4 rounded-xl border border-line p-4 text-left transition hover:border-ink">
+    {% else %}
+      <a href="/files/{{ file.id }}" class="flex w-full items-center gap-4 rounded-xl border border-line p-4 transition hover:border-ink">
+    {% endif %}
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-canvas" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block font-medium">{% if file.kind in ["pdf", "image"] %}View {{ label }}{% else %}Download {{ label }}{% endif %}</span>
+          <span class="block truncate text-sm text-muted">{{ file.filename }}</span>
+        </span>
+    {% if file.kind in ["pdf", "image"] %}</button>{% else %}</a>{% endif %}
+  {%- endmacro %}
+
   <div class="mt-7 grid items-start gap-6 lg:grid-cols-3">
-    <section class="card p-6 lg:col-span-2">
-      <h2 class="font-display text-lg font-semibold">Answers</h2>
-      <dl class="mt-4 divide-y divide-line">
-        {% for row in rows %}
-          <div class="py-3.5">
-            <dt class="text-sm text-muted">{{ row.question.label }}</dt>
-            <dd class="mt-1 whitespace-pre-line wrap-break-word">
-              {% if row.answer.file_id %}
-                <a href="/files/{{ row.answer.file_id }}" target="_blank" rel="noopener" class="font-medium underline">{{ row.answer.text }}</a>
-                <span class="text-xs text-muted">(opens a 5-minute private link)</span>
-              {% elif row.answer.link %}
-                <a href="{{ row.answer.link }}" target="_blank" rel="noopener noreferrer" class="break-all underline">{{ row.answer.text }}</a>
-              {% else %}
-                {{ row.answer.text }}
-              {% endif %}
-            </dd>
-          </div>
-        {% endfor %}
-      </dl>
-    </section>
+    <div class="flex min-w-0 flex-col gap-6 lg:col-span-2">
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">CV and portfolio</h2>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          {% if cv %}
+            {{ file_button(cv, "CV") }}
+          {% else %}
+            <div class="rounded-xl border border-dashed border-line p-4 text-sm text-muted">No CV uploaded.</div>
+          {% endif %}
+
+          {% if portfolio %}
+            <a href="{{ portfolio }}" target="_blank" rel="noopener noreferrer"
+               class="flex items-center gap-4 rounded-xl border border-line p-4 transition hover:border-ink">
+              <span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-canvas text-lg" aria-hidden="true">↗</span>
+              <span class="min-w-0">
+                <span class="block font-medium">Open portfolio</span>
+                <span class="block truncate text-sm text-muted">{{ portfolio }}</span>
+              </span>
+            </a>
+          {% endif %}
+        </div>
+        {% if portfolio %}
+          <p class="mt-3 text-xs text-muted">Portfolio links open in a new tab, because sites like Behance, Instagram and Google Drive don't allow being shown inside other websites.</p>
+        {% endif %}
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Answers</h2>
+        <dl class="mt-4 divide-y divide-line">
+          {% for row in rows %}
+            <div class="py-3.5">
+              <dt class="text-sm text-muted">{{ row.question.label }}</dt>
+              <dd class="mt-1.5 whitespace-pre-line wrap-break-word">
+                {% if row.file %}
+                  <div class="max-w-sm">{{ file_button(row.file, "file") }}</div>
+                {% elif row.answer.link %}
+                  <a href="{{ row.answer.link }}" target="_blank" rel="noopener noreferrer" class="break-all underline">{{ row.answer.text }}</a>
+                {% else %}
+                  {{ row.answer.text }}
+                {% endif %}
+              </dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </section>
+    </div>
 
     <aside class="flex flex-col gap-6">
       <section class="card p-6 text-sm">
         <h2 class="font-display text-lg font-semibold">Stage</h2>
         <p class="mt-1 text-muted">
           Now in <span class="font-medium text-ink">{{ application.current_stage.name if application.current_stage else "no stage" }}</span>
-          · {{ application.outcome.value | replace("_", " ") }}
         </p>
 
         {% if application.outcome.value == "active" %}
@@ -80,29 +140,21 @@
               <input id="move-reason" name="reason" class="input" placeholder="e.g. Strong portfolio">
             </div>
             <button type="submit" class="btn-primary">Move</button>
+            {% if total > 1 %}<p class="text-xs text-muted">After moving, you'll go to the next person in {{ group_label }}.</p>{% endif %}
           </form>
         {% else %}
           <p class="mt-3 text-muted">Moving is turned off while this application is {{ application.outcome.value | replace("_", " ") }}.</p>
         {% endif %}
-
-        <a href="/rounds/{{ hiring_round.id }}/pipeline" class="mt-4 inline-block underline">Open the pipeline board</a>
       </section>
 
       <section class="card p-6 text-sm">
         <h2 class="font-display text-lg font-semibold">Contact</h2>
         <dl class="mt-3 flex flex-col gap-3">
-          <div>
-            <dt class="text-muted">Email</dt>
-            <dd class="mt-0.5 break-all"><a href="mailto:{{ candidate.email }}" class="underline">{{ candidate.email }}</a></dd>
-          </div>
-          <div>
-            <dt class="text-muted">Phone</dt>
-            <dd class="mt-0.5">{{ candidate.phone }}</dd>
-          </div>
-          <div>
-            <dt class="text-muted">Privacy consent</dt>
-            <dd class="mt-0.5">{{ application.consent_at | ist_date("%d %b %Y, %I:%M %p") }}</dd>
-          </div>
+          <div><dt class="text-muted">Email</dt><dd class="mt-0.5 break-all"><a href="mailto:{{ candidate.email }}" class="underline">{{ candidate.email }}</a></dd></div>
+          <div><dt class="text-muted">Phone</dt><dd class="mt-0.5">{{ candidate.phone }}</dd></div>
+          <div><dt class="text-muted">Expected pay</dt><dd class="mt-0.5">{{ application.expected_pay or "—" }}</dd></div>
+          <div><dt class="text-muted">Found us via</dt><dd class="mt-0.5">{{ application.source_channel.label if application.source_channel else "—" }}</dd></div>
+          <div><dt class="text-muted">Privacy consent</dt><dd class="mt-0.5">{{ application.consent_at | ist_date("%d %b %Y, %I:%M %p") }}</dd></div>
         </dl>
       </section>
 
@@ -152,9 +204,7 @@
             <li class="relative">
               <span class="absolute top-1.5 -left-5.25 size-2.5 rounded-full bg-ink" aria-hidden="true"></span>
               <div class="font-medium">{{ item.text }}</div>
-              {% if item.reason %}
-                <div class="mt-0.5">“{{ item.reason }}”</div>
-              {% endif %}
+              {% if item.reason %}<div class="mt-0.5">“{{ item.reason }}”</div>{% endif %}
               <div class="mt-0.5 text-xs text-muted">{{ item.who }} · {{ item.when | ist_date("%d %b, %I:%M %p") }}</div>
             </li>
           {% endfor %}
@@ -162,4 +212,60 @@
       </section>
     </aside>
   </div>
+
+  {# The file viewer pop-up #}
+  <dialog id="file-viewer" aria-labelledby="file-viewer-title"
+          class="m-auto h-[92vh] w-[min(1100px,94vw)] max-w-none overflow-hidden rounded-2xl bg-paper p-0 text-ink shadow-2xl backdrop:bg-ink/60">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center gap-3 border-b border-line px-5 py-3">
+        <h2 id="file-viewer-title" class="min-w-0 flex-1 truncate font-display font-semibold"></h2>
+        <a id="file-viewer-open" target="_blank" rel="noopener" class="text-sm underline">Open in new tab</a>
+        <form method="dialog">
+          <button type="submit" aria-label="Close" class="flex size-9 items-center justify-center rounded-lg text-lg hover:bg-canvas">✕</button>
+        </form>
+      </div>
+      <div id="file-viewer-body" class="flex min-h-0 flex-1 items-center justify-center bg-neutral-100"></div>
+    </div>
+  </dialog>
+
+  <script>
+    const viewer = document.getElementById("file-viewer");
+
+    function openFile(button) {
+      const url = button.dataset.fileUrl;
+      const name = button.dataset.fileName;
+      document.getElementById("file-viewer-title").textContent = name;
+      document.getElementById("file-viewer-open").href = url;
+
+      const body = document.getElementById("file-viewer-body");
+      body.replaceChildren();
+      if (button.dataset.fileKind === "image") {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = name;
+        img.className = "max-h-full max-w-full object-contain";
+        body.appendChild(img);
+      } else {
+        const frame = document.createElement("iframe");
+        frame.src = url;
+        frame.title = name;
+        frame.className = "h-full w-full";
+        body.appendChild(frame);
+      }
+      viewer.showModal();
+    }
+
+    // Clicking the dark area outside the viewer closes it
+    viewer.addEventListener("click", (event) => { if (event.target === viewer) viewer.close(); });
+    viewer.addEventListener("close", () => document.getElementById("file-viewer-body").replaceChildren());
+
+    // Left / right arrow keys go to the previous / next applicant
+    document.addEventListener("keydown", (event) => {
+      if (viewer.open) return;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+      const target = event.key === "ArrowRight" ? "[data-nav-next]" : event.key === "ArrowLeft" ? "[data-nav-prev]" : null;
+      const link = target && document.querySelector(target);
+      if (link?.href) window.location = link.href;
+    });
+  </script>
 {% endblock %}

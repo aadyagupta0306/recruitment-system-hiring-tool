@@ -89,6 +89,9 @@ class SupabaseStore:
     def delete(self, path: str) -> None:
         self._request("DELETE", f"/object/{self.bucket}", json={"prefixes": [path]})
 
+    def get(self, path: str) -> bytes:
+        return self._request("GET", f"/object/authenticated/{self.bucket}/{path}").content
+
 
 class MemoryStore:
     """Keeps files in memory. Used by the tests so they never touch real storage."""
@@ -108,6 +111,11 @@ class MemoryStore:
 
     def delete(self, path: str) -> None:
         self.files.pop(path, None)
+
+    def get(self, path: str) -> bytes:
+        if path not in self.files:
+            raise StorageError("File not found.")
+        return self.files[path][0]
 
 
 _store = None

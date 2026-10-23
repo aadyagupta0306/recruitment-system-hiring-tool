@@ -25,7 +25,7 @@ SYSTEM_QUESTIONS = [
     (SystemField.FULL_NAME, QuestionType.SHORT_TEXT, "Full name", None),
     (SystemField.EMAIL, QuestionType.EMAIL, "Email address", "We'll send updates about your application here."),
     (SystemField.PHONE, QuestionType.PHONE, "Phone number", "Include your country code if you're outside India."),
-    (SystemField.RESUME, QuestionType.FILE_UPLOAD, "Resume / CV", "PDF or Word, up to 10 MB."),
+    (SystemField.RESUME, QuestionType.FILE_UPLOAD, "Resume / CV", "PDF, up to 10 MB."),
     (SystemField.PORTFOLIO, QuestionType.LINK, "Portfolio or work samples",
      "A link to your portfolio, Behance, Google Drive folder or Instagram."),
     (SystemField.EXPECTED_PAY, QuestionType.SHORT_TEXT, "Expected pay", "e.g. ₹10,000–15,000 per month"),
@@ -60,8 +60,9 @@ class QuestionInput:
 
     @classmethod
     def from_form(cls, values: dict, allowed_types: list[str] | None = None,
-                  is_system: bool = False) -> "QuestionInput":
-        """Validate the question editor. For required (system) questions only the wording is read."""
+                  is_system: bool = False, system_file: bool = False) -> "QuestionInput":
+        """Validate the question editor. For required (system) questions only the wording is read,
+        plus the file settings for the CV question (system_file=True)."""
         errors: dict[str, str] = {}
 
         label = (values.get("label") or "").strip()
@@ -94,12 +95,14 @@ class QuestionInput:
                     errors["options_text"] = "Keep each choice under 200 characters."
                 options = [{"value": choice, "label": choice} for choice in choices]
 
-            if question_type == QuestionType.FILE_UPLOAD:
-                kinds = [kind for kind in (allowed_types or []) if kind in FILE_TYPE_CHOICES]
-                if not kinds:
-                    errors["allowed_types"] = "Choose at least one file type."
-                max_mb = _whole_number(values.get("max_size_mb"), "max_size_mb", errors, 1, MAX_MB_LIMIT)
-                settings = {"allowed_types": kinds, "max_size_mb": max_mb or DEFAULT_MAX_MB}
+        if question_type == QuestionType.FILE_UPLOAD or system_file:
+            if system_file:
+                question_type = QuestionType.FILE_UPLOAD
+            kinds = [kind for kind in (allowed_types or []) if kind in FILE_TYPE_CHOICES]
+            if not kinds:
+                errors["allowed_types"] = "Choose at least one file type."
+            max_mb = _whole_number(values.get("max_size_mb"), "max_size_mb", errors, 1, MAX_MB_LIMIT)
+            settings = {"allowed_types": kinds, "max_size_mb": max_mb or DEFAULT_MAX_MB}
 
         if errors:
             raise QuestionValidationError(errors)
@@ -176,7 +179,7 @@ def system_questions(role: JobRole) -> list[Question]:
     for i, (key, question_type, label, help_text) in enumerate(SYSTEM_QUESTIONS, start=1):
         settings = None
         if key == SystemField.RESUME:
-            settings = {"allowed_types": ["pdf", "doc"], "max_size_mb": DEFAULT_MAX_MB}
+            settings = {"allowed_types": ["pdf"], "max_size_mb": DEFAULT_MAX_MB}
         questions.append(Question(
             position=i, question_type=question_type, label=label, help_text=help_text,
             is_required=role.portfolio_required if key == SystemField.PORTFOLIO else True,
@@ -240,8 +243,8 @@ def update_question(db: Session, question: Question, data: QuestionInput, actor:
         question.is_required = data.is_required
         question.options = data.options
         question.settings = data.settings
-    elif question.system_key == SystemField.PORTFOLIO:
-        question.is_required = data.is_required
+    elif question.system_key == SystemField.RESUME and data.settings:
+        question.settings = data.settings
     db.flush()
     _log(db, actor, "question_updated", version, before)
 
