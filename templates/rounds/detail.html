@@ -115,7 +115,10 @@
     <section class="card p-6 lg:col-span-3">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="font-display text-lg font-semibold">Applications</h2>
-        <span class="text-sm text-muted">{{ application_count }} total</span>
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-muted">{{ application_count }} total</span>
+          <a href="/rounds/{{ hiring_round.id }}/pipeline" class="btn-secondary h-9">Open pipeline</a>
+        </div>
       </div>
       {% if applications %}
         <div class="mt-4 overflow-x-auto">

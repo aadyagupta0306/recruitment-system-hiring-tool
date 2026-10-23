@@ -5,9 +5,9 @@ from sqlalchemy.orm import Session
 
 from database.connection import get_db
 from models import Application, EmailMessage, User
-from routes.deps import current_user
+from routes.deps import current_user, pop_flash
 from services import applications as application_service
-from services import forms
+from services import forms, pipeline
 from templating import templates
 
 router = APIRouter()
@@ -25,6 +25,7 @@ def application_page(application_id: int, request: Request,
             for q in forms.ordered_questions(application.form_version)]
     emails = db.scalars(select(EmailMessage).where(EmailMessage.application_id == application.id)
                         .order_by(EmailMessage.id)).all()
+    upcoming = pipeline.next_stage(application)
 
     return templates.TemplateResponse(request, "applications/detail.html", {
         "user": user, "active": "candidates",
@@ -33,4 +34,8 @@ def application_page(application_id: int, request: Request,
         "rows": rows, "emails": emails,
         "flags": application_service.duplicate_flags_for(db, application.candidate),
         "other_applications": [a for a in application.candidate.applications if a.id != application.id],
+        "stages": pipeline.ordered_stages(application.hiring_round),
+        "next_stage_id": upcoming.id if upcoming else None,
+        "history": pipeline.history_for(application),
+        "message": pop_flash(request),
     })
