@@ -28,11 +28,12 @@
               <a href="/applications/{{ a.id }}" class="font-medium hover:underline">{{ a.candidate.full_name }}</a>
               <p class="mt-0.5 text-xs text-muted">In stage {{ card.since }}{% if a.expected_pay %} · {{ a.expected_pay }}{% endif %}</p>
 
-              {% if a.outcome.value != "active" or a.is_repeat_applicant or card.flagged %}
+                {% if a.outcome.value != "active" or a.is_repeat_applicant or card.flagged or a.coordinated_on_whatsapp %}
                 <div class="mt-2 flex flex-wrap gap-1">
                   {% if a.outcome.value == "on_hold" %}<span class="badge bg-warn-soft text-warn">On hold</span>{% endif %}
                   {% if a.is_repeat_applicant %}<span class="badge bg-info-soft text-info">Applied before</span>{% endif %}
                   {% if card.flagged %}<span class="badge bg-warn-soft text-warn">Possible duplicate</span>{% endif %}
+                  {% if a.coordinated_on_whatsapp %}<span class="badge bg-ok-soft text-ok">WhatsApp</span>{% endif %}
                 </div>
               {% endif %}
 

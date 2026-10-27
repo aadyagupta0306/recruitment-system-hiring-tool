@@ -10,6 +10,7 @@ from routes.deps import current_user, flash, pop_flash
 from services import applications as application_service
 from services import forms, lookups, pipeline
 from services import outcomes as outcome_service
+from services import candidates as candidate_service
 from services.outcomes import OutcomeError
 from templating import templates
 
@@ -80,6 +81,7 @@ def application_page(application_id: int, request: Request,
         "outcome_actions": outcome_service.available_actions(application),
         "rejection_reasons": lookups.list_options(db, LookupCategory.REJECTION_REASON, active_only=True),
         "message": pop_flash(request),
+        "whatsapp": candidate_service.whatsapp_link(application.candidate.phone),
     })
 
 
@@ -120,3 +122,17 @@ def change_outcome(application_id: int, request: Request,
         return RedirectResponse(f"/applications/{following}", status_code=303)
     flash(request, done)
     return RedirectResponse(here, status_code=303)
+
+
+
+# ---------- "Coordinated on WhatsApp" (a record only) ----------
+
+@router.post("/applications/{application_id}/whatsapp", response_class=HTMLResponse)
+def toggle_whatsapp(application_id: int, request: Request,
+                    db: Session = Depends(get_db), user: User = Depends(current_user)):
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(status_code=404, detail="Application not found")
+    candidate_service.toggle_whatsapp(db, application, actor=user)
+    db.commit()
+    return templates.TemplateResponse(request, "applications/_whatsapp.html", {"application": application})

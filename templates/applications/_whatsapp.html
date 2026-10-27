@@ -1,0 +1,15 @@
+{% set on = application.coordinated_on_whatsapp %}
+<div id="whatsapp-{{ application.id }}">
+  <form hx-post="/applications/{{ application.id }}/whatsapp" hx-target="#whatsapp-{{ application.id }}" hx-swap="outerHTML">
+    <button type="submit" role="switch" aria-checked="{{ 'true' if on else 'false' }}"
+            class="flex w-full items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5 text-left hover:border-ink">
+      <span>
+        <span class="block font-medium">Coordinated on WhatsApp</span>
+        <span class="block text-xs text-muted">A record only. It doesn't change the stage or send anything.</span>
+      </span>
+      <span class="relative h-6 w-10 shrink-0 rounded-full transition {{ 'bg-ok' if on else 'bg-neutral-300' }}" aria-hidden="true">
+        <span class="absolute top-0.5 size-5 rounded-full bg-white shadow transition-all {{ 'left-4.5' if on else 'left-0.5' }}"></span>
+      </span>
+    </button>
+  </form>
+</div>

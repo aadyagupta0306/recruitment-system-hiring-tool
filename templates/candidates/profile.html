@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ candidate.full_name }} · BEING. Recruitment{% endblock %}
+{% block content %}
+  <a href="/candidates" class="text-sm text-muted hover:text-ink">← Candidates</a>
+
+  <header class="mt-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">{{ candidate.full_name }}</h1>
+      {% if open_flags %}<span class="badge bg-warn-soft text-warn">Possible duplicate</span>{% endif %}
+    </div>
+    <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
+      <a href="mailto:{{ candidate.email }}" class="underline">{{ candidate.email }}</a>
+      <span>{{ candidate.phone }}{% if whatsapp %} · <a href="{{ whatsapp }}" target="_blank" rel="noopener" class="underline">Open WhatsApp</a>{% endif %}</span>
+      <span>First applied {{ applications[-1].submitted_at | ist_date if applications else "—" }}</span>
+    </p>
+  </header>
+
+  {% if message %}
+    <p class="mt-6 rounded-lg px-4 py-3 text-sm {% if message.kind == 'error' %}bg-bad-soft text-bad{% else %}bg-ok-soft text-ok{% endif %}">{{ message.text }}</p>
+  {% endif %}
+
+  {% for item in open_flags %}
+    {% set other = item.other %}
+    <section class="card mt-6 border-warn p-6">
+      <h2 class="font-display text-lg font-semibold">Is this the same person?</h2>
+      <p class="mt-1 text-sm text-muted">Another candidate has the same phone number but a different email. Nothing has been merged.</p>
+      <div class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div class="rounded-xl bg-canvas p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-muted">This profile</div>
+          <div class="mt-1 font-medium">{{ candidate.full_name }}</div>
+          <div class="text-muted">{{ candidate.email }}</div>
+          <div class="text-muted">{{ candidate.phone }}</div>
+        </div>
+        <a href="/candidates/{{ other.id }}" class="rounded-xl bg-canvas p-4 hover:ring-1 hover:ring-ink">
+          <div class="text-xs font-semibold uppercase tracking-wide text-muted">Other profile</div>
+          <div class="mt-1 font-medium">{{ other.full_name }}</div>
+          <div class="text-muted">{{ other.email }}</div>
+          <div class="text-muted">{{ other.phone }} · {{ other.applications | length }} application{{ "s" if other.applications | length != 1 }}</div>
+        </a>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <form method="post" action="/duplicate-flags/{{ item.flag.id }}/resolve">
+          <input type="hidden" name="back" value="{{ candidate.id }}">
+          <input type="hidden" name="decision" value="same_person">
+          <button type="submit" class="btn-primary">Same person</button>
+        </form>
+        <form method="post" action="/duplicate-flags/{{ item.flag.id }}/resolve">
+          <input type="hidden" name="back" value="{{ candidate.id }}">
+          <input type="hidden" name="decision" value="different_person">
+          <button type="submit" class="btn-secondary">Different people</button>
+        </form>
+      </div>
+    </section>
+  {% endfor %}
+
+  <section class="card mt-6 overflow-x-auto">
+    <div class="px-6 pt-5">
+      <h2 class="font-display text-lg font-semibold">Applications</h2>
+      <p class="mt-1 text-sm text-muted">{{ applications | length }} in total. Each one keeps its own answers, stage and outcome.</p>
+    </div>
+    <table class="mt-3 w-full min-w-160 text-left text-sm">
+      <thead class="border-y border-line text-xs uppercase tracking-wide text-muted">
+        <tr>
+          <th class="px-6 py-3 font-medium">Role · Round</th>
+          <th class="px-3 py-3 font-medium">Applied</th>
+          <th class="px-3 py-3 font-medium">Stage</th>
+          <th class="px-3 py-3 font-medium">Outcome</th>
+          <th class="px-3 py-3 font-medium"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in applications %}
+          <tr class="border-b border-line last:border-0 hover:bg-canvas">
+            <td class="px-6 py-3.5">
+              <a href="/applications/{{ a.id }}" class="font-medium hover:underline">{{ a.hiring_round.job_role.title }}</a>
+              <div class="text-xs text-muted">{{ a.hiring_round.name }}</div>
+            </td>
+            <td class="px-3 py-3.5 whitespace-nowrap">{{ a.submitted_at | ist_date }}</td>
+            <td class="px-3 py-3.5">{{ a.current_stage.name if a.current_stage else "—" }}</td>
+            <td class="px-3 py-3.5">{{ ui.outcome_badge(a.outcome) }}</td>
+            <td class="px-3 py-3.5">
+              {% if a.coordinated_on_whatsapp %}<span class="badge bg-ok-soft text-ok">WhatsApp</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if resolved_flags %}
+    <section class="card mt-6 p-6 text-sm">
+      <h2 class="font-display text-lg font-semibold">Linked and checked profiles</h2>
+      <ul class="mt-3 flex flex-col gap-2.5">
+        {% for item in resolved_flags %}
+          <li>
+            {% if item.flag.status.value == "same_person" %}
+              <span class="font-medium">Also applied as</span>
+            {% else %}
+              <span class="font-medium">Checked, different person:</span>
+            {% endif %}
+            <a href="/candidates/{{ item.other.id }}" class="underline">{{ item.other.full_name }}</a>
+            <span class="text-muted">({{ item.other.email }})</span>
+            <div class="text-xs text-muted">Decided by {{ item.resolved_by or "—" }} · {{ item.flag.resolved_at | ist_date }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

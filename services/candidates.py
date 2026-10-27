@@ -103,3 +103,62 @@ def filter_choices(db: Session) -> dict:
     rounds = list(db.scalars(select(HiringRound).options(selectinload(HiringRound.job_role))
                              .order_by(HiringRound.id.desc())))
     return {"roles": roles, "rounds": rounds}
+
+
+
+# ---------- Profiles, duplicates and WhatsApp ----------
+
+import re  # noqa: E402
+
+from models import User  # noqa: E402
+from services.audit import record  # noqa: E402
+from services.clock import now_utc  # noqa: E402
+
+
+class CandidateError(ValueError):
+    """An action that isn't allowed, with a message for the founder."""
+
+
+def whatsapp_link(phone: str | None) -> str | None:
+    """A wa.me chat link. Numbers without a country code are treated as Indian (+91)."""
+    digits = re.sub(r"\D", "", phone or "")
+    if len(digits) == 10:
+        digits = "91" + digits
+    return f"https://wa.me/{digits}" if 11 <= len(digits) <= 15 else None
+
+
+def flags_for(db: Session, candidate: Candidate) -> list[dict]:
+    """Every duplicate flag involving this person, with the other person and who resolved it."""
+    flags = db.scalars(select(DuplicateFlag).where(or_(
+        DuplicateFlag.candidate_id == candidate.id, DuplicateFlag.matched_candidate_id == candidate.id))
+        .order_by(DuplicateFlag.id)).all()
+    items = []
+    for flag in flags:
+        other = flag.matched_candidate if flag.candidate_id == candidate.id else flag.candidate
+        resolver = db.get(User, flag.resolved_by_id) if flag.resolved_by_id else None
+        items.append({"flag": flag, "other": other, "resolved_by": resolver.full_name if resolver else None})
+    return items
+
+
+def resolve_flag(db: Session, flag: DuplicateFlag, decision: DuplicateStatus, actor: User) -> None:
+    if flag.status != DuplicateStatus.OPEN:
+        raise CandidateError("This has already been resolved.")
+    if decision not in (DuplicateStatus.SAME_PERSON, DuplicateStatus.DIFFERENT_PERSON):
+        raise CandidateError("Choose whether they're the same person or different people.")
+    flag.status = decision
+    flag.resolved_by_id = actor.id
+    flag.resolved_at = now_utc()
+    db.flush()
+    record(db, actor=actor, action="candidate.duplicate_resolved", entity_type="duplicate_flag",
+           entity_id=flag.id,
+           after={"decision": decision.value, "candidate_id": flag.candidate_id,
+                  "matched_candidate_id": flag.matched_candidate_id})
+
+
+def toggle_whatsapp(db: Session, application: Application, actor: User) -> bool:
+    """Flip the 'Coordinated on WhatsApp' record. Changes nothing else and triggers nothing."""
+    application.coordinated_on_whatsapp = not application.coordinated_on_whatsapp
+    db.flush()
+    record(db, actor=actor, action="application.whatsapp_toggled", entity_type="application",
+           entity_id=application.id, after={"coordinated_on_whatsapp": application.coordinated_on_whatsapp})
+    return application.coordinated_on_whatsapp
