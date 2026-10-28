@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Task briefs · BEING. Recruitment{% endblock %}
+{% block content %}
+  {% set badge = {"draft": "bg-canvas text-muted", "pending_approval": "bg-warn-soft text-warn",
+                  "approved": "bg-ok-soft text-ok", "archived": "bg-canvas text-muted"} %}
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Task briefs</h1>
+      <p class="mt-1.5 text-sm text-muted">The trial-task library, by job role. Only approved briefs can be sent to candidates.</p>
+    </div>
+    <a href="/briefs/new" class="btn-primary">New brief</a>
+  </header>
+
+  {% if waiting and user.is_hiring_director %}
+    <a href="/briefs?status=pending_approval" class="mt-6 block rounded-xl bg-warn-soft px-5 py-4 text-sm text-warn">
+      <span class="font-medium">{{ waiting }} brief{{ "s" if waiting != 1 }} waiting for your approval.</span> Review now →
+    </a>
+  {% endif %}
+
+  <nav aria-label="Filter briefs" class="mt-6 flex flex-wrap gap-2">
+    {% for value, label in filters %}
+      <a href="/briefs{{ '?status=' ~ value if value }}" {% if status == value %}aria-current="page"{% endif %}
+         class="rounded-full border px-3.5 py-1.5 text-sm {{ 'border-ink bg-ink text-paper' if status == value else 'border-line text-muted hover:border-ink hover:text-ink' }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  {% for role_title, items in groups %}
+    <section class="card mt-6">
+      <h2 class="px-6 pt-5 font-display text-lg font-semibold">{{ role_title }}</h2>
+      <ul class="mt-3 divide-y divide-line">
+        {% for b in items %}
+          <li>
+            <a href="/briefs/{{ b.id }}" class="flex flex-wrap items-center gap-3 px-6 py-3.5 hover:bg-canvas">
+              <div class="min-w-0 flex-1">
+                <div class="font-medium">{{ b.title }}</div>
+                <div class="mt-0.5 text-xs text-muted">
+                  {{ "PDF" if b.instructions_file_id else "Written" }} · {{ time_label(b.default_deadline_hours) }} · {{ "Paid" if b.is_paid else "Unpaid" }}
+                </div>
+              </div>
+              <span class="badge {{ badge[b.status.value] }}">{{ labels[b.status] }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% else %}
+    <div class="card mt-6 px-6 py-14 text-center text-sm text-muted">
+      No briefs here yet. <a href="/briefs/new" class="underline">Create the first one.</a>
+    </div>
+  {% endfor %}
+{% endblock %}

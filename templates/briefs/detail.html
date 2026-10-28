@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ brief.title }} · BEING. Recruitment{% endblock %}
+{% block content %}
+  {% set badge = {"draft": "bg-canvas text-muted", "pending_approval": "bg-warn-soft text-warn",
+                  "approved": "bg-ok-soft text-ok", "archived": "bg-canvas text-muted"} %}
+  {% set hd = user.is_hiring_director %}
+  {% set state = brief.status.value %}
+
+  <a href="/briefs" class="text-sm text-muted hover:text-ink">← Task briefs</a>
+  <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <p class="text-sm text-muted">{{ brief.job_role.title }}</p>
+      <h1 class="mt-1 font-display text-3xl font-semibold tracking-tight md:text-4xl">{{ brief.title }}</h1>
+      <span class="badge mt-3 {{ badge[state] }}">{{ labels[brief.status] }}</span>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {% if state != "archived" %}
+        <a href="/briefs/{{ brief.id }}/edit" class="btn-secondary">Edit</a>
+      {% endif %}
+      {% if hd and state in ("draft", "pending_approval") %}
+        <form method="post" action="/briefs/{{ brief.id }}/approve"><button type="submit" class="btn-primary">Approve</button></form>
+      {% elif state == "draft" %}
+        <form method="post" action="/briefs/{{ brief.id }}/submit"><button type="submit" class="btn-primary">Send for approval</button></form>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if done %}<div class="mt-6 rounded-xl bg-ok-soft px-5 py-4 text-sm text-ok">{{ done }}</div>{% endif %}
+  {% if error %}<div class="mt-6 rounded-xl bg-bad-soft px-5 py-4 text-sm text-bad">{{ error }}</div>{% endif %}
+  {% if state == "pending_approval" and not hd %}
+    <div class="mt-6 rounded-xl bg-warn-soft px-5 py-4 text-sm text-warn">Waiting for the Hiring Director to approve it.</div>
+  {% endif %}
+
+  {% if hd and state == "pending_approval" %}
+    <details class="card mt-6 p-5">
+      <summary class="cursor-pointer text-sm font-medium">Not ready? Send it back with a note</summary>
+      <form method="post" action="/briefs/{{ brief.id }}/send-back" class="mt-3 flex flex-col gap-3">
+        <textarea name="note" rows="3" class="input" placeholder="What needs changing?"></textarea>
+        <button type="submit" class="btn-secondary self-start">Send back</button>
+      </form>
+    </details>
+  {% endif %}
+
+  <div class="mt-6 grid items-start gap-6 lg:grid-cols-3">
+
+    {# ---------- Instructions ---------- #}
+    <section class="card overflow-hidden lg:col-span-2">
+      {% if brief.instructions_file %}
+        {% set f = brief.instructions_file %}
+        <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+          <h2 class="font-display text-lg font-semibold">Instructions (PDF)</h2>
+          <a href="/files/{{ f.id }}/view" target="_blank" class="text-sm underline">Open the PDF in a new tab</a>
+        </div>
+        <iframe src="/files/{{ f.id }}/view" title="Instructions PDF" class="h-[75vh] w-full border-t border-line"></iframe>
+      {% else %}
+        <div class="flex flex-col gap-6 p-6">
+          <h2 class="font-display text-lg font-semibold">Instructions</h2>
+          {% for heading, text in [("The brief", brief.context), ("Format and specs", brief.format_specs),
+                                   ("How it will be judged", brief.evaluation_criteria),
+                                   ("How to submit", brief.submission_instructions)] %}
+            {% if text %}
+              <div>
+                <h3 class="text-sm font-semibold">{{ heading }}</h3>
+                <p class="mt-1.5 text-sm leading-relaxed whitespace-pre-line">{{ text }}</p>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+
+    {# ---------- Details ---------- #}
+    <aside class="card p-6">
+      <h2 class="font-display text-lg font-semibold">Details</h2>
+      <dl class="mt-4 flex flex-col gap-4 text-sm">
+        <div><dt class="text-muted">Time allowed</dt><dd class="mt-0.5 font-medium">{{ time_label(brief.default_deadline_hours) }}</dd></div>
+        <div><dt class="text-muted">What to submit</dt><dd class="mt-0.5 whitespace-pre-line">{{ brief.deliverables }}</dd></div>
+        <div>
+          <dt class="text-muted">Payment</dt>
+          <dd class="mt-0.5">
+            {% if brief.is_paid %}Paid · ₹{{ "{:,}".format(brief.payment_amount or 0) }}{% if brief.payment_note %}<span class="block text-muted">{{ brief.payment_note }}</span>{% endif %}
+            {% else %}Unpaid{% endif %}
+            {% if brief.involves_client_work %}<span class="block text-muted">Uses real client work</span>{% endif %}
+          </dd>
+        </div>
+        <div><dt class="text-muted">Contact person</dt><dd class="mt-0.5">{{ brief.contact_user.full_name if brief.contact_user else "No one in particular" }}</dd></div>
+        {% if brief.reference_links %}
+          <div>
+            <dt class="text-muted">Reference links</dt>
+            <dd class="mt-1">
+              <ul class="flex flex-col gap-1.5">
+                {% for link in brief.reference_links %}
+                  <li><a href="{{ link }}" target="_blank" rel="noopener noreferrer" class="break-all underline">{{ link }}</a></li>
+                {% endfor %}
+              </ul>
+            </dd>
+          </div>
+        {% endif %}
+        <div class="border-t border-line pt-4 text-xs text-muted">
+          Created{% if brief.created_by %} by {{ brief.created_by.full_name }}{% endif %} on {{ brief.created_at | ist_date }}
+          {% if brief.approved_by %}<br>Approved by {{ brief.approved_by.full_name }} on {{ brief.approved_at | ist_date }}{% endif %}
+        </div>
+      </dl>
+    </aside>
+  </div>
+
+  {% if hd %}
+    <form method="post" action="/briefs/{{ brief.id }}/{{ 'restore' if state == 'archived' else 'archive' }}" class="mt-6">
+      <button type="submit" class="text-sm text-muted underline hover:text-ink">
+        {{ "Restore this brief" if state == "archived" else "Archive this brief" }}
+      </button>
+    </form>
+  {% endif %}
+{% endblock %}

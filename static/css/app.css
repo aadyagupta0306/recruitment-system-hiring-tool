@@ -305,6 +305,9 @@
   .mx-auto {
     margin-inline: auto;
   }
+  .-mt-2 {
+    margin-top: calc(var(--spacing) * -2);
+  }
   .-mt-3 {
     margin-top: calc(var(--spacing) * -3);
   }
@@ -519,6 +522,9 @@
   .h-12 {
     height: calc(var(--spacing) * 12);
   }
+  .h-\[75vh\] {
+    height: 75vh;
+  }
   .h-\[92vh\] {
     height: 92vh;
   }
@@ -693,6 +699,9 @@
   }
   .self-center {
     align-self: center;
+  }
+  .self-start {
+    align-self: flex-start;
   }
   .truncate {
     overflow: hidden;
@@ -1064,6 +1073,9 @@
   }
   .text-ok {
     color: var(--color-ok);
+  }
+  .text-paper {
+    color: var(--color-paper);
   }
   .text-warn {
     color: var(--color-warn);

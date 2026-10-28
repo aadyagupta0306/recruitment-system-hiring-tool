@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from models.candidate import Application
     from models.role import JobRole
     from models.user import User
+    from models.file import StoredFile
 
 
 def _new_token() -> str:
@@ -37,6 +38,12 @@ class TaskBrief(TimestampMixin, Base):
     evaluation_criteria: Mapped[Optional[str]] = mapped_column(Text)
     submission_instructions: Mapped[Optional[str]] = mapped_column(Text)
     default_deadline_hours: Mapped[int] = mapped_column(default=48)
+    # Option 2: instructions as an uploaded PDF (None = written in the system)
+    # use_alter avoids a loop, because stored_files already points at task tables
+    instructions_file_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("stored_files.id", use_alter=True, name="fk_task_briefs_instructions_file_id")
+    )
+    reference_links: Mapped[Optional[Any]] = mapped_column(JSONB)  # ["https://drive.google.com/..."]
 
     is_paid: Mapped[bool] = mapped_column(default=False)
     payment_amount: Mapped[Optional[int]]
@@ -55,6 +62,7 @@ class TaskBrief(TimestampMixin, Base):
     contact_user: Mapped[Optional["User"]] = relationship(foreign_keys="TaskBrief.contact_user_id")
     created_by: Mapped[Optional["User"]] = relationship(foreign_keys="TaskBrief.created_by_id")
     approved_by: Mapped[Optional["User"]] = relationship(foreign_keys="TaskBrief.approved_by_id")
+    instructions_file: Mapped[Optional["StoredFile"]] = relationship(foreign_keys="TaskBrief.instructions_file_id")
 
 
 class TaskAssignment(TimestampMixin, Base):
