@@ -31,6 +31,7 @@
       <div id="main-menu" class="hidden flex-col gap-6 border-t border-neutral-800 px-4 pt-3 pb-6 md:flex md:flex-1 md:border-0 md:p-0">
         {% set nav = [
           ("/", "Dashboard", "dashboard"),
+          ("/notifications", "Notifications", "notifications"),
           ("/roles", "Job roles", "roles"),
           ("/candidates", "Candidates", "candidates"),
           ("#", "Trial tasks", "tasks"),
@@ -43,8 +44,11 @@
         <nav aria-label="Main" class="flex flex-col gap-0.5 text-sm">
           {% for href, label, key in nav %}
             <a href="{{ href }}" {% if active == key %}aria-current="page"{% endif %}
-               class="rounded-lg px-3 py-2.5 {% if active == key %}bg-neutral-800 font-medium text-white{% else %}text-neutral-300 hover:bg-neutral-900 hover:text-white{% endif %}">
+               class="flex items-center justify-between rounded-lg px-3 py-2.5 {% if active == key %}bg-neutral-800 font-medium text-white{% else %}text-neutral-300 hover:bg-neutral-900 hover:text-white{% endif %}">
               {{ label }}
+              {% if key == "notifications" %}
+                <span hx-get="/notifications/count" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
+              {% endif %}
             </a>
           {% endfor %}
         </nav>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Notifications · BEING. Recruitment{% endblock %}
+{% block content %}
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Notifications</h1>
+      <p class="mt-1.5 text-sm text-muted">{{ unread }} unread</p>
+    </div>
+    {% if unread %}
+      <form method="post" action="/notifications/read-all">
+        <button type="submit" class="btn-secondary">Mark all as read</button>
+      </form>
+    {% endif %}
+  </header>
+
+  <section class="card mt-7">
+    {% if items %}
+      <ul class="divide-y divide-line">
+        {% for n in items %}
+          <li>
+            <a href="/notifications/{{ n.id }}/open" class="flex items-start gap-3 px-6 py-4 hover:bg-canvas">
+              <span class="mt-1.5 size-2 shrink-0 rounded-full {{ 'bg-bad' if not n.read_at else 'bg-transparent' }}" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <div class="{{ 'font-semibold' if not n.read_at else 'font-medium text-muted' }}">{{ n.title }}</div>
+                {% if n.body %}<div class="mt-0.5 text-sm text-muted">{{ n.body }}</div>{% endif %}
+              </div>
+              <span class="shrink-0 text-xs text-muted">{{ n.created_at | ist_date("%d %b, %I:%M %p") }}</span>
+              {% if not n.read_at %}<span class="sr-only">Unread</span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="px-6 py-14 text-center text-sm text-muted">Nothing here yet. You'll be told about repeat applicants and possible duplicates here.</p>
+    {% endif %}
+  </section>
+{% endblock %}

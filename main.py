@@ -1,4 +1,9 @@
 from pathlib import Path
+from sqlalchemy.orm import Session
+
+from database.connection import get_db
+from services import dashboard
+from services.clock import IST, now_utc
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -9,7 +14,8 @@ import config
 from database.connection import check_connection
 from models import User
 
-from routes import applications, auth, candidates, files, forms, pipeline, public, roles, rounds, settings
+from routes import (applications, auth, candidates, files, forms, notifications, pipeline, public,
+                    roles, rounds, settings)
 
 from routes.deps import LoginRequired, PersonRequired, current_user
 from templating import templates
@@ -41,6 +47,7 @@ app.include_router(files.router)
 app.include_router(applications.router)
 app.include_router(candidates.router)
 app.include_router(pipeline.router)
+app.include_router(notifications.router)
 
 # Not signed in -> login page. Signed in but no person picked -> "Who's working?"
 @app.exception_handler(LoginRequired)
@@ -69,9 +76,9 @@ def health():
 
 
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request, user: User = Depends(current_user)):
-    return templates.TemplateResponse(
-        request,
-        "home.html",
-        {"db_ok": database_is_up(), "active": "dashboard", "user": user},
-    )
+def home(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    today = now_utc().astimezone(IST)
+    return templates.TemplateResponse(request, "home.html", {
+        "active": "dashboard", "user": user, "d": dashboard.build(db),
+        "today": f"{today:%A}, {today.day} {today:%B}",
+    })

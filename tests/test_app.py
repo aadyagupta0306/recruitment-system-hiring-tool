@@ -41,6 +41,6 @@ def test_dashboard_shows_the_founder_who_is_working():
         assert response.status_code == 200
         assert "Ishaan" in response.text
         assert "Hiring Director" in response.text
-        assert "Connected to database" in response.text
+        assert "What needs you today" in response.text
     finally:
         app.dependency_overrides.clear()

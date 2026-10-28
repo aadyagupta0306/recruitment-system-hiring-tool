@@ -1,33 +1,146 @@
-
 {% extends "base.html" %}
-
 {% block title %}Dashboard · BEING. Recruitment{% endblock %}
-
 {% block content %}
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <p class="text-sm text-muted">Dashboard</p>
+      <p class="text-sm text-muted">{{ today }}</p>
       <h1 class="mt-1.5 font-display text-3xl font-semibold tracking-tight md:text-4xl">What needs you today</h1>
     </div>
     <a href="/roles" class="btn-primary">New hiring round</a>
   </header>
 
+  {# ---------- The four numbers ---------- #}
   <section aria-label="At a glance" class="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    {% for label, hint in [
-      ("Awaiting your approval", "Emails, briefs and offers"),
-      ("Task submissions to score", "Flagged after 48 hours"),
-      ("Interviews this week", "Synced from Google Calendar"),
-      ("Emails that failed", "Retry or use WhatsApp"),
-    ] %}
-      <div class="card flex flex-col gap-1.5 p-5">
-        <span class="text-sm text-muted">{{ label }}</span>
-        <span class="font-display text-4xl font-semibold tracking-tight">0</span>
-        <span class="text-sm text-muted">{{ hint }}</span>
-      </div>
-    {% endfor %}
+    <a href="/candidates" class="card flex flex-col gap-1.5 p-5 hover:border-ink">
+      <span class="text-sm text-muted">New applications</span>
+      <span class="font-display text-4xl font-semibold tracking-tight">{{ d.new_this_week }}</span>
+      <span class="text-sm text-muted">In the last 7 days</span>
+    </a>
+    <a href="/candidates?outcome=active" class="card flex flex-col gap-1.5 p-5 hover:border-ink">
+      <span class="text-sm text-muted">Awaiting review</span>
+      <span class="font-display text-4xl font-semibold tracking-tight">{{ d.awaiting_review }}</span>
+      {% if d.overdue %}
+        <span class="text-sm font-medium text-bad">{{ d.overdue }} past the reply promise</span>
+      {% else %}
+        <span class="text-sm text-muted">Everyone within the reply promise</span>
+      {% endif %}
+    </a>
+    <a href="/candidates?flag=duplicate" class="card flex flex-col gap-1.5 p-5 hover:border-ink">
+      <span class="text-sm text-muted">Possible duplicates</span>
+      <span class="font-display text-4xl font-semibold tracking-tight">{{ d.duplicates }}</span>
+      <span class="text-sm text-muted">Same phone, different email</span>
+    </a>
+    <div class="card flex flex-col gap-1.5 p-5">
+      <span class="text-sm text-muted">Emails queued</span>
+      <span class="font-display text-4xl font-semibold tracking-tight">{{ d.emails_queued }}</span>
+      <span class="text-sm text-muted">Sending starts in Phase 7</span>
+    </div>
   </section>
 
-  <p class="mt-8 text-sm {% if db_ok %}text-ok{% else %}text-bad{% endif %}">
-    {% if db_ok %}Connected to database ✅{% else %}Could not connect to the database.{% endif %}
-  </p>
+  {% if d.closing_soon %}
+    <div class="mt-6 rounded-xl bg-warn-soft px-5 py-4 text-sm text-warn">
+      <span class="font-medium">Closing soon:</span>
+      {% for r in d.closing_soon %}
+        <a href="/rounds/{{ r.id }}" class="underline">{{ r.job_role.title }} · {{ r.name }}</a> ({{ r.closes_at | ist_date }}){{ ", " if not loop.last }}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="mt-6 grid items-start gap-6 lg:grid-cols-5">
+
+    {# ---------- Waiting for a reply ---------- #}
+    <section class="card lg:col-span-3">
+      <div class="flex items-baseline justify-between px-6 pt-5">
+        <h2 class="font-display text-lg font-semibold">Waiting for a reply</h2>
+        <span class="text-sm text-muted">Oldest first</span>
+      </div>
+      {% if d.waiting %}
+        <ul class="mt-3 divide-y divide-line">
+          {% for w in d.waiting %}
+            {% set a = w.application %}
+            <li>
+              <a href="/applications/{{ a.id }}" class="flex flex-wrap items-center gap-3 px-6 py-3.5 hover:bg-canvas">
+                <div class="min-w-0 flex-1">
+                  <div class="font-medium">{{ a.candidate.full_name }}</div>
+                  <div class="truncate text-xs text-muted">{{ a.hiring_round.job_role.title }} · {{ a.hiring_round.name }}</div>
+                </div>
+                <span class="text-sm {{ 'font-medium text-bad' if w.overdue else 'text-muted' }}">
+                  {% if w.days == 0 %}Applied today{% else %}{{ w.days }} working day{{ "s" if w.days != 1 }}{% endif %}
+                </span>
+                {% if w.overdue %}<span class="badge bg-bad-soft text-bad">Overdue</span>{% endif %}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if d.awaiting_review > d.waiting | length %}
+          <p class="px-6 py-3 text-sm text-muted">And {{ d.awaiting_review - d.waiting | length }} more.</p>
+        {% endif %}
+      {% else %}
+        <p class="px-6 pt-3 pb-6 text-sm text-muted">Nobody is waiting. You're all caught up.</p>
+      {% endif %}
+    </section>
+
+    {# ---------- Open rounds ---------- #}
+    <section class="card p-6 lg:col-span-2">
+      <h2 class="font-display text-lg font-semibold">Open rounds</h2>
+      {% for summary in d.rounds %}
+        {% set r = summary.hiring_round %}
+        <a href="/rounds/{{ r.id }}/pipeline" class="-mx-2 mt-3 block rounded-xl p-2 hover:bg-canvas">
+          <div class="flex items-baseline justify-between gap-3">
+            <div class="min-w-0">
+              <div class="truncate font-medium">{{ r.name }}</div>
+              <div class="truncate text-xs text-muted">{{ r.job_role.title }} · {{ summary.total }} applied</div>
+            </div>
+            <span class="shrink-0 text-xs text-muted">{% if r.closes_at %}Closes {{ r.closes_at | ist_date }}{% else %}No closing date{% endif %}</span>
+          </div>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            {% for name, count in summary.stage_counts %}
+              <span class="rounded-md bg-canvas px-2 py-1 text-xs"><span class="font-semibold">{{ count }}</span> <span class="text-muted">{{ name }}</span></span>
+            {% endfor %}
+          </div>
+        </a>
+      {% else %}
+        <p class="mt-3 text-sm text-muted">No rounds are open. <a href="/roles" class="underline">Open one from a job role.</a></p>
+      {% endfor %}
+    </section>
+
+    {# ---------- Duplicates ---------- #}
+    {% if d.duplicate_flags %}
+      <section class="card p-6 lg:col-span-2 lg:col-start-4">
+        <h2 class="font-display text-lg font-semibold">Possible duplicates</h2>
+        <ul class="mt-3 flex flex-col gap-2.5 text-sm">
+          {% for flag in d.duplicate_flags %}
+            <li>
+              <a href="/candidates/{{ flag.candidate_id }}" class="font-medium hover:underline">{{ flag.candidate.full_name }}</a>
+              <span class="text-muted">and</span>
+              <a href="/candidates/{{ flag.matched_candidate_id }}" class="font-medium hover:underline">{{ flag.matched_candidate.full_name }}</a>
+              <div class="text-xs text-muted">Same phone, different email</div>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    {# ---------- Latest applications ---------- #}
+    <section class="card lg:col-span-3 lg:row-start-2">
+      <h2 class="px-6 pt-5 font-display text-lg font-semibold">Latest applications</h2>
+      {% if d.recent %}
+        <ul class="mt-3 divide-y divide-line">
+          {% for a in d.recent %}
+            <li>
+              <a href="/applications/{{ a.id }}" class="flex flex-wrap items-center gap-3 px-6 py-3 hover:bg-canvas">
+                <div class="min-w-0 flex-1">
+                  <div class="font-medium">{{ a.candidate.full_name }}</div>
+                  <div class="truncate text-xs text-muted">{{ a.hiring_round.job_role.title }} · {{ a.hiring_round.name }}</div>
+                </div>
+                <span class="text-xs text-muted">{{ a.submitted_at | ist_date("%d %b, %I:%M %p") }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="px-6 pt-3 pb-6 text-sm text-muted">No applications yet. Share a published form's link to start receiving them.</p>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}
