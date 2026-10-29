@@ -1,0 +1,121 @@
+{# The trial-task card on the application page. Uses: task, application, role #}
+{% set a = task.assignment %}
+{% set state = a.status.value if a else "" %}
+<section id="trial-task" class="card p-6 text-sm">
+  <h2 class="font-display text-lg font-semibold">Trial task</h2>
+
+  {% if task.policy.value == "not_applicable" %}
+    <p class="mt-2 text-muted">This round has no trial task.</p>
+  {% else %}
+
+    {% if state in ("sent", "submitted", "not_submitted") %}
+      {% set s = a.brief_snapshot or {} %}
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <span class="font-medium">{{ s.get("title", "Trial task") }}</span>
+        {% if state == "sent" %}<span class="badge bg-info-soft text-info">Waiting for work</span>
+        {% elif state == "submitted" %}<span class="badge bg-ok-soft text-ok">Submitted</span>
+        {% else %}<span class="badge bg-bad-soft text-bad">Deadline missed</span>{% endif %}
+      </div>
+
+      <dl class="mt-3 flex flex-col gap-2">
+        <div class="flex justify-between gap-3">
+          <dt class="text-muted">Sent</dt>
+          <dd>{{ a.sent_at | ist_date("%d %b, %I:%M %p") }}</dd>
+        </div>
+        <div class="flex justify-between gap-3">
+          <dt class="text-muted">Deadline</dt>
+          <dd class="text-right">
+            {{ a.current_deadline | ist_date("%d %b, %I:%M %p") }}
+            {% if task.time_left %}
+              <span class="block text-xs {{ 'font-medium text-bad' if task.overdue else 'text-muted' }}">{{ task.time_left }}</span>
+            {% endif %}
+          </dd>
+        </div>
+        {% if a.submitted_at %}
+          <div class="flex justify-between gap-3">
+            <dt class="text-muted">Submitted</dt>
+            <dd>{{ a.submitted_at | ist_date("%d %b, %I:%M %p") }}{% if a.is_late %} · <span class="text-bad">late</span>{% endif %}</dd>
+          </div>
+        {% endif %}
+        {% if a.is_paid %}
+          <div class="flex justify-between gap-3">
+            <dt class="text-muted">Payment</dt>
+            <dd class="text-right">{{ a.payment_terms }}</dd>
+          </div>
+        {% endif %}
+      </dl>
+
+      <div class="mt-4 rounded-lg bg-canvas p-3">
+        <div class="text-xs text-muted">Private task link for {{ application.candidate.full_name }}</div>
+        <div class="mt-1 font-mono text-xs break-all">{{ task.link }}</div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="btn-secondary" data-copy="{{ task.link }}" onclick="copyTaskLink(this)">Copy link</button>
+          {% if task.whatsapp %}
+            <a href="{{ task.whatsapp }}" target="_blank" rel="noopener" class="btn-secondary">Send on WhatsApp</a>
+          {% endif %}
+        </div>
+        <p class="mt-2 text-xs text-muted">The invitation email is queued. Until sending starts in Phase 7, share this link yourself.</p>
+      </div>
+
+      {% if state in ("sent", "not_submitted") %}
+        <details class="mt-4">
+          <summary class="cursor-pointer text-muted underline">Cancel this task</summary>
+          <form method="post" action="/tasks/{{ a.id }}/cancel" class="mt-3 flex flex-col gap-2">
+            <input name="reason" required maxlength="1000" class="input" placeholder="Why? e.g. Sent the wrong brief">
+            <button type="submit" class="btn-secondary self-start">Cancel task</button>
+          </form>
+        </details>
+      {% endif %}
+
+    {% elif state == "skipped" %}
+      <p class="mt-2">Task skipped <span class="text-muted">· “{{ a.skip_reason }}”</span></p>
+    {% elif state == "cancelled" %}
+      <p class="mt-2 text-muted">The last task ({{ (a.brief_snapshot or {}).get("title", "trial task") }}) was cancelled.</p>
+    {% endif %}
+
+    {% if task.can_send %}
+      {% if task.briefs %}
+        <form method="post" action="/applications/{{ application.id }}/task/send" class="mt-4 flex flex-col gap-3">
+          <div>
+            <label for="task-brief" class="label">Brief to send</label>
+            <select id="task-brief" name="brief_id" class="input" required>
+              {% for b, time_allowed in task.briefs %}
+                <option value="{{ b.id }}">{{ b.title }} · {{ time_allowed }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="task-deadline" class="label">Deadline <span class="font-normal text-muted">(optional, India time)</span></label>
+            <input id="task-deadline" name="deadline" type="datetime-local" class="input">
+            <p class="mt-1.5 text-xs text-muted">Leave it empty to use the brief's time allowed, counted from now.</p>
+          </div>
+          <button type="submit" class="btn-primary">Send task</button>
+        </form>
+      {% else %}
+        <p class="mt-3 text-muted">No approved brief for {{ role.title }} yet.
+          <a href="/briefs/new?role={{ role.id }}" class="underline">Create one</a></p>
+      {% endif %}
+
+      {% if task.can_skip and state != "skipped" %}
+        <details class="mt-4">
+          <summary class="cursor-pointer text-muted underline">Skip the task for this applicant</summary>
+          <form method="post" action="/applications/{{ application.id }}/task/skip" class="mt-3 flex flex-col gap-2">
+            <input name="reason" required maxlength="1000" class="input" placeholder="Why? e.g. Portfolio already shows this skill">
+            <button type="submit" class="btn-secondary self-start">Skip task</button>
+          </form>
+        </details>
+      {% endif %}
+    {% elif not state and application.outcome.value != "active" %}
+      <p class="mt-2 text-muted">Tasks can only be sent to active applicants.</p>
+    {% endif %}
+  {% endif %}
+</section>
+
+<script>
+  function copyTaskLink(button) {
+    navigator.clipboard.writeText(button.dataset.copy).then(() => {
+      button.textContent = "Copied";
+      setTimeout(() => { button.textContent = "Copy link"; }, 2000);
+    });
+  }
+</script>

@@ -11,6 +11,7 @@ from services import applications as application_service
 from services import forms, lookups, pipeline
 from services import outcomes as outcome_service
 from services import candidates as candidate_service
+from services import tasks as task_service
 from services.outcomes import OutcomeError
 from templating import templates
 
@@ -82,6 +83,7 @@ def application_page(application_id: int, request: Request,
         "rejection_reasons": lookups.list_options(db, LookupCategory.REJECTION_REASON, active_only=True),
         "message": pop_flash(request),
         "whatsapp": candidate_service.whatsapp_link(application.candidate.phone),
+        "task": task_service.panel(db, application, user, base_url=str(request.base_url).rstrip("/")),
     })
 
 
