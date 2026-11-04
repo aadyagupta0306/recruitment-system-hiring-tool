@@ -11,6 +11,7 @@ from models.enums import ApplicationOutcome
 from services import candidates as candidate_service
 from services.audit import record
 from services.clock import now_utc
+from services import applications as application_service
 
 ON_BOARD = (ApplicationOutcome.ACTIVE, ApplicationOutcome.ON_HOLD)
 
@@ -30,7 +31,7 @@ def _outcome_label(outcome: ApplicationOutcome) -> str:
 # ---------- Moving ----------
 
 def move_to_stage(db: Session, application: Application, stage: WorkflowStage,
-                  actor: User, reason: str | None = None) -> None:
+                  actor: User, reason: str | None = None, *, save_as_note: bool = True) -> None:
     name = application.candidate.full_name
     if stage.hiring_round_id != application.hiring_round_id:
         raise PipelineError("That stage belongs to a different round.")
@@ -48,6 +49,8 @@ def move_to_stage(db: Session, application: Application, stage: WorkflowStage,
     record(db, actor=actor, action="application.stage_changed", entity_type="application",
            entity_id=application.id, before={"stage": old.name if old else None},
            after={"stage": stage.name}, note=reason)
+    if reason and save_as_note:  # a founder's move note becomes the application's note
+        application_service.set_note(db, application, reason, actor)
 
 
 def next_stage(application: Application) -> WorkflowStage | None:

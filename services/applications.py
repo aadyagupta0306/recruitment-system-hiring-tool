@@ -228,3 +228,18 @@ def display_answer(question: Question, value) -> dict:
     if t == QuestionType.LINK:
         return {"text": value, "link": value}
     return {"text": str(value)}
+
+# ---------- The founder note ----------
+
+def set_note(db: Session, application: Application, text: str | None, actor: User) -> None:
+    """Save the application's note (blank clears it). Shown on the Candidates list."""
+    text = (text or "").strip()[:2000] or None
+    if text == application.note:
+        return
+    before = application.note
+    application.note = text
+    application.note_updated_at = now_utc() if text else None
+    application.note_updated_by_id = actor.id if text else None
+    record(db, actor=actor, action="application.note_changed", entity_type="application",
+           entity_id=application.id, before={"note": before}, after={"note": text})
+    db.flush()

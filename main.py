@@ -15,7 +15,7 @@ from database.connection import check_connection
 from models import User
 
 from routes import (applications, auth, briefs, candidates, files, forms, notifications, pipeline,
-                    public, roles, rounds, settings, tasks)
+                    public, roles, rounds, settings, task_portal, tasks)
 
 from routes.deps import LoginRequired, PersonRequired, current_user
 from templating import templates
@@ -50,6 +50,7 @@ app.include_router(pipeline.router)
 app.include_router(notifications.router)
 app.include_router(briefs.router)
 app.include_router(tasks.router)
+app.include_router(task_portal.router)
 
 # Not signed in -> login page. Signed in but no person picked -> "Who's working?"
 @app.exception_handler(LoginRequired)

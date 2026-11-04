@@ -69,7 +69,7 @@ def test_candidates_page_lists_applications(signed_in_client, db_session):
     response = client.get("/candidates?q=Zorawar")
     assert response.status_code == 200
     assert "Test Zorawar Unique" in response.text
-    assert "Search name, email or phone" in response.text  # the full page, with filters
+    assert "Search name, email, phone or note" in response.text  # the full page, with filters
 
 
 def test_htmx_filtering_returns_only_the_results(signed_in_client, db_session):

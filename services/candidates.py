@@ -71,7 +71,7 @@ def search(db: Session, filters: Filters) -> tuple[list[Application], int]:
     if filters.q:
         like = f"%{filters.q}%"
         query = query.where(or_(Candidate.full_name.ilike(like), Candidate.email.ilike(like),
-                                Candidate.phone.ilike(like)))
+                                Candidate.phone.ilike(like), Application.note.ilike(like)))
     if filters.role_id:
         query = query.where(HiringRound.job_role_id == filters.role_id)
     if filters.round_id:

@@ -6,7 +6,7 @@ from urllib.parse import quote
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models import Application, EmailMessage, EmailTemplate, ScheduledJob, TaskAssignment, TaskBrief, User
+from models import Application, EmailMessage, EmailTemplate, ScheduledJob, TaskAssignment, TaskBrief, User, StoredFile, TaskSubmission
 from models.enums import (ApplicationOutcome, EmailStatus, JobStatus, JobType, StageType,
                           TaskBriefStatus, TaskPolicy, TaskStatus)
 from services import briefs as brief_service
@@ -216,7 +216,8 @@ def send_task(db: Session, application: Application, brief: TaskBrief, actor: Us
 
     stage = task_stage(application)
     if stage is not None and application.current_stage_id != stage.id:
-        pipeline.move_to_stage(db, application, stage, actor, reason=f"Trial task sent: {brief.title}")
+        pipeline.move_to_stage(db, application, stage, actor, reason=f"Trial task sent: {brief.title}",
+                               save_as_note=False)
 
     _queue_invitation(db, application, assignment, actor, base_url)
     schedule_deadline_jobs(db, assignment, now)
@@ -272,6 +273,8 @@ class TaskPanel:
     whatsapp: str | None = None
     time_left: str | None = None
     overdue: bool = False
+    submission: TaskSubmission | None = None
+    files: list[StoredFile] = field(default_factory=list)
 
 
 def panel(db: Session, application: Application, user: User, *, base_url: str,
@@ -297,4 +300,9 @@ def panel(db: Session, application: Application, user: User, *, base_url: str,
                        f"{application.hiring_round.job_role.title}: {result.link}\n"
                        f"Deadline: {ist_label(assignment.current_deadline)}")
             result.whatsapp = f"{wa}{'&' if '?' in wa else '?'}text={quote(message)}"
+        if assignment and assignment.submissions:
+            result.submission = assignment.submissions[-1]
+            result.files = list(db.scalars(select(StoredFile)
+                                       .where(StoredFile.task_submission_id == result.submission.id)
+                                       .order_by(StoredFile.id)))
     return result

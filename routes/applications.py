@@ -114,6 +114,8 @@ def change_outcome(application_id: int, request: Request,
     except OutcomeError as exc:
         flash(request, str(exc), "error")
         return RedirectResponse(here, status_code=303)
+    if note.strip():  # a decision note becomes the application's note
+        application_service.set_note(db, application, note, user)
     db.commit()
 
     done = outcome_service.DONE_MESSAGES[new_outcome].format(name=name)
@@ -138,3 +140,16 @@ def toggle_whatsapp(application_id: int, request: Request,
     candidate_service.toggle_whatsapp(db, application, actor=user)
     db.commit()
     return templates.TemplateResponse(request, "applications/_whatsapp.html", {"application": application})
+
+# ---------- The founder note ----------
+
+@router.post("/applications/{application_id}/note", response_class=HTMLResponse)
+def save_note(application_id: int, request: Request, note: str = Form(""),
+              db: Session = Depends(get_db), user: User = Depends(current_user)):
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(status_code=404, detail="Application not found")
+    application_service.set_note(db, application, note, user)
+    db.commit()
+    return templates.TemplateResponse(request, "applications/_note.html",
+                                      {"application": application, "saved": True})

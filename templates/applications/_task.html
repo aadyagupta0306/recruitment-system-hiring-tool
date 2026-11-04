@@ -1,6 +1,8 @@
+
 {# The trial-task card on the application page. Uses: task, application, role #}
 {% set a = task.assignment %}
 {% set state = a.status.value if a else "" %}
+
 <section id="trial-task" class="card p-6 text-sm">
   <h2 class="font-display text-lg font-semibold">Trial task</h2>
 
@@ -12,9 +14,13 @@
       {% set s = a.brief_snapshot or {} %}
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <span class="font-medium">{{ s.get("title", "Trial task") }}</span>
-        {% if state == "sent" %}<span class="badge bg-info-soft text-info">Waiting for work</span>
-        {% elif state == "submitted" %}<span class="badge bg-ok-soft text-ok">Submitted</span>
-        {% else %}<span class="badge bg-bad-soft text-bad">Deadline missed</span>{% endif %}
+        {% if state == "sent" %}
+          <span class="badge bg-info-soft text-info">Waiting for work</span>
+        {% elif state == "submitted" %}
+          <span class="badge bg-ok-soft text-ok">Submitted</span>
+        {% else %}
+          <span class="badge bg-bad-soft text-bad">Deadline missed</span>
+        {% endif %}
       </div>
 
       <dl class="mt-3 flex flex-col gap-2">
@@ -44,6 +50,23 @@
           </div>
         {% endif %}
       </dl>
+
+      {% if task.submission %}
+        <div class="mt-4">
+          <div class="label">Submitted work</div>
+          <ul class="mt-1.5 flex flex-col gap-1.5">
+            {% for f in task.files %}
+              <li><a href="/files/{{ f.id }}/view" target="_blank" class="break-all underline">{{ f.original_filename }}</a></li>
+            {% endfor %}
+            {% for link in task.submission.links or [] %}
+              <li><a href="{{ link }}" target="_blank" rel="noopener noreferrer" class="break-all underline">{{ link }}</a></li>
+            {% endfor %}
+          </ul>
+          {% if task.submission.note %}
+            <p class="mt-2 whitespace-pre-line">“{{ task.submission.note }}”</p>
+          {% endif %}
+        </div>
+      {% endif %}
 
       <div class="mt-4 rounded-lg bg-canvas p-3">
         <div class="text-xs text-muted">Private task link for {{ application.candidate.full_name }}</div>
@@ -93,7 +116,8 @@
         </form>
       {% else %}
         <p class="mt-3 text-muted">No approved brief for {{ role.title }} yet.
-          <a href="/briefs/new?role={{ role.id }}" class="underline">Create one</a></p>
+          <a href="/briefs/new?role={{ role.id }}" class="underline">Create one</a>
+        </p>
       {% endif %}
 
       {% if task.can_skip and state != "skipped" %}

@@ -10,7 +10,7 @@
 
   <div class="card mt-3 overflow-x-auto">
     {% if rows %}
-      <table class="w-full min-w-200 text-left text-sm">
+      <table class="w-full min-w-240 text-left text-sm">
         <thead class="border-b border-line text-xs uppercase tracking-wide text-muted">
           <tr>
             <th class="px-5 py-3 font-medium">Candidate</th>
@@ -19,6 +19,7 @@
             <th class="px-3 py-3 font-medium">Outcome</th>
             <th class="px-3 py-3 font-medium">Expected pay</th>
             <th class="px-3 py-3 font-medium">Applied</th>
+            <th class="px-3 py-3 font-medium">Note</th>
             <th class="px-3 py-3 font-medium"></th>
           </tr>
         </thead>
@@ -37,6 +38,13 @@
               <td class="px-3 py-3.5">{{ ui.outcome_badge(a.outcome) }}</td>
               <td class="px-3 py-3.5">{{ a.expected_pay or "—" }}</td>
               <td class="px-3 py-3.5 whitespace-nowrap">{{ a.submitted_at | ist_date }}</td>
+              <td class="px-3 py-3.5">
+                {% if a.note %}
+                  <p class="line-clamp-2 max-w-64 wrap-break-word" title="{{ a.note }}">{{ a.note }}</p>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
               <td class="px-3 py-3.5">
                 <div class="flex flex-wrap gap-1">
                   {% if a.is_repeat_applicant %}<span class="badge bg-info-soft text-info">Applied before</span>{% endif %}

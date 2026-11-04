@@ -87,6 +87,12 @@ class Application(TimestampMixin, Base):
     # When the candidate ticked the privacy consent box
     consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
+    # The latest founder note, shown on the Candidates list
+    note: Mapped[Optional[str]] = mapped_column(Text)
+    note_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    note_updated_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    note_updated_by: Mapped[Optional["User"]] = relationship(foreign_keys="Application.note_updated_by_id")
+
 
 class Answer(TimestampMixin, Base):
     """One answer, tied to the exact question the candidate saw."""
