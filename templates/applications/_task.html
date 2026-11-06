@@ -37,6 +37,12 @@
             {% endif %}
           </dd>
         </div>
+        {% if a.original_deadline and a.original_deadline != a.current_deadline %}
+          <div class="flex justify-between gap-3">
+            <dt class="text-muted">Original deadline</dt>
+            <dd>{{ a.original_deadline | ist_date("%d %b, %I:%M %p") }}</dd>
+          </div>
+        {% endif %}
         {% if a.submitted_at %}
           <div class="flex justify-between gap-3">
             <dt class="text-muted">Submitted</dt>
@@ -50,6 +56,35 @@
           </div>
         {% endif %}
       </dl>
+
+      {% set ext = a.extension %}
+      {% if ext %}
+        <div class="mt-4 rounded-lg border border-line p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium">Extension request</span>
+            {% if ext.status.value == "requested" %}<span class="badge bg-warn-soft text-warn">Waiting</span>
+            {% elif ext.status.value == "approved" %}<span class="badge bg-ok-soft text-ok">Approved</span>
+            {% else %}<span class="badge bg-canvas text-muted">Declined</span>{% endif %}
+          </div>
+          <p class="mt-1 text-muted">Wants until {{ ext.requested_deadline | ist_date("%d %b, %I:%M %p") }}</p>
+          {% if ext.reason %}<p class="mt-1">“{{ ext.reason }}”</p>{% endif %}
+          {% if ext.status.value == "requested" %}
+            {% if user.is_hiring_director %}
+              <div class="mt-3 flex flex-wrap gap-2">
+                <form method="post" action="/tasks/{{ a.id }}/extension/approve"><button type="submit" class="btn-primary">Approve</button></form>
+                <form method="post" action="/tasks/{{ a.id }}/extension/decline"><button type="submit" class="btn-secondary">Decline</button></form>
+              </div>
+            {% else %}
+              <p class="mt-2 text-xs text-muted">Waiting for the Hiring Director to decide.</p>
+            {% endif %}
+          {% else %}
+            <p class="mt-2 text-xs text-muted">
+              {{ ext.status.value | capitalize }}{% if ext.decided_by %} by {{ ext.decided_by.full_name }}{% endif %}
+              · {{ ext.decided_at | ist_date("%d %b, %I:%M %p") }}
+            </p>
+          {% endif %}
+        </div>
+      {% endif %}
 
       {% if task.submission %}
         <div class="mt-4">

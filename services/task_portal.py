@@ -4,7 +4,8 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models import EmailMessage, Notification, ScheduledJob, StoredFile, TaskAssignment, TaskSubmission, User
+from models import (EmailMessage, Notification, ScheduledJob, StoredFile, TaskAssignment, TaskExtension,
+                    TaskSubmission, User)
 from models.enums import EmailStatus, JobType, TaskStatus
 from services import storage
 from services import tasks as task_service
@@ -194,3 +195,60 @@ def submit_work(db: Session, assignment: TaskAssignment, *, uploads: list, links
                 pass
         raise
     return submission
+
+# ---------- Asking for more time (once per task) ----------
+
+EXTENSION_CHOICES = (24, 48, 72)  # hours: 1, 2 or 3 more days
+
+
+class ExtensionError(Exception):
+    """An extension request that can't be made, with a message for the candidate."""
+
+
+def extension_options(assignment: TaskAssignment) -> list[tuple[int, str]]:
+    """[(24, '1 more day · until 06 Nov 2026, 06:00 PM (India time)'), ...]"""
+    return [(hours, f"{hours // 24} more day{'s' if hours > 24 else ''} · until "
+                    f"{task_service.ist_label(assignment.current_deadline + timedelta(hours=hours))}")
+            for hours in EXTENSION_CHOICES]
+
+
+def can_request_extension(assignment: TaskAssignment, now: datetime) -> bool:
+    return (state_of(assignment, now) == OPEN and assignment.extension is None
+            and now <= assignment.current_deadline)
+
+
+def request_extension(db: Session, assignment: TaskAssignment, *, extra_hours: int, reason: str | None,
+                      now: datetime | None = None) -> TaskExtension:
+    now = now or now_utc()
+    db.flush()
+    db.refresh(assignment, with_for_update=True)  # lock the row: only one request can ever get in
+    if state_of(assignment, now) != OPEN:
+        raise SubmissionClosed()
+    if assignment.extension is not None:
+        raise ExtensionError("You have already asked for an extension. Only one is allowed per task.")
+    if now > assignment.current_deadline:
+        raise ExtensionError("The deadline has passed, so an extension can no longer be requested.")
+    if extra_hours not in EXTENSION_CHOICES:
+        raise ExtensionError("Choose how much more time you need.")
+    reason = (reason or "").strip()
+    if len(reason) < 10:
+        raise ExtensionError("Please tell us briefly why you need more time.")
+
+    extension = TaskExtension(assignment=assignment, reason=reason[:1000],
+                              requested_deadline=assignment.current_deadline + timedelta(hours=extra_hours))
+    db.add(extension)
+    db.flush()
+
+    application = assignment.application
+    title = (assignment.brief_snapshot or {}).get("title", "Trial task")
+    days = extra_hours // 24
+    for person in _people_to_tell(db, assignment):
+        db.add(Notification(user_id=person.id, kind="extension_requested",
+                            title=f"Extension requested: {application.candidate.full_name}",
+                            body=f"{title} · wants {days} more day{'s' if days != 1 else ''}: “{reason[:120]}”",
+                            link=f"/applications/{application.id}#trial-task"))
+    record(db, actor=None, action="task.extension_requested", entity_type="task_assignment",
+           entity_id=assignment.id, after={"requested_deadline": extension.requested_deadline.isoformat()},
+           note=reason[:500])
+    db.flush()
+    return extension

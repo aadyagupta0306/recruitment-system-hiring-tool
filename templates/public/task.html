@@ -1,3 +1,4 @@
+
 {% extends "public/base.html" %}
 {% block title %}{{ s.get("title", "Trial task") }} · BEING.{% endblock %}
 {% block content %}
@@ -30,6 +31,42 @@
         <div class="font-display text-xl font-semibold">This task is no longer active.</div>
         <div class="mt-1 text-sm text-muted">If you think this is a mistake, please contact the BEING. team.</div>
       </div>
+    {% endif %}
+
+    {# ---------- Extension ---------- #}
+    {% if extension and state in ("open", "closed") %}
+      {% if extension.status.value == "requested" %}
+        <div class="mt-4 rounded-xl bg-info-soft px-5 py-4 text-sm text-info">
+          You asked for more time, until {{ extension.requested_deadline | ist_date("%d %B, %I:%M %p") }}. We will let you know soon.
+          {% if state == "open" %}Until then, the deadline above still applies.{% else %}If it is approved, this page will open again.{% endif %}
+        </div>
+      {% elif extension.status.value == "approved" %}
+        <div class="mt-4 rounded-xl bg-ok-soft px-5 py-4 text-sm text-ok">Your extension was approved. The deadline above is your new deadline.</div>
+      {% else %}
+        <div class="mt-4 rounded-xl bg-canvas px-5 py-4 text-sm">Your extension request was declined, so the deadline stays as it was.</div>
+      {% endif %}
+    {% elif can_request %}
+      <details class="card mt-4 p-5" {% if ext_error %}open{% endif %}>
+        <summary class="cursor-pointer font-medium">Need more time? Ask for an extension</summary>
+        <p class="mt-2 text-sm text-muted">You can ask once. The BEING. team will approve or decline it, and you will see the answer on this page.</p>
+        {% if ext_error %}<p class="mt-3 rounded-lg bg-bad-soft px-4 py-3 text-sm text-bad">{{ ext_error }}</p>{% endif %}
+        <form method="post" action="/task/{{ a.submission_token }}/extension" class="mt-4 flex flex-col gap-4">
+          <div>
+            <label for="extra_hours" class="label">How much more time?</label>
+            <select id="extra_hours" name="extra_hours" class="input mt-1.5">
+              {% for hours, label in extension_options %}
+                <option value="{{ hours }}" {% if values.get("extra_hours") == hours|string %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="reason" class="label">Why do you need it?</label>
+            <textarea id="reason" name="reason" rows="3" minlength="10" maxlength="1000" required
+                      class="input mt-1.5">{{ values.get("reason", "") }}</textarea>
+          </div>
+          <button type="submit" class="btn-secondary self-start">Ask for an extension</button>
+        </form>
+      </details>
     {% endif %}
 
     {% if state != "inactive" %}

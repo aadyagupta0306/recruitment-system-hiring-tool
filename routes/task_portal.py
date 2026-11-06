@@ -34,7 +34,8 @@ def _text(value) -> str:
     return value if isinstance(value, str) else ""
 
 
-def _page(request: Request, db: Session, assignment, *, errors=None, values=None, status_code=200):
+def _page(request: Request, db: Session, assignment, *, errors=None, values=None, ext_error=None,
+          status_code=200):
     now = now_utc()
     application = assignment.application
     submission = assignment.submissions[-1] if assignment.submissions else None
@@ -46,6 +47,10 @@ def _page(request: Request, db: Session, assignment, *, errors=None, values=None
         "role_title": application.hiring_round.job_role.title,
         "submission": submission, "files": portal.files_for(db, submission) if submission else [],
         "errors": errors or {}, "values": values or {},
+        "extension": assignment.extension,
+        "can_request": portal.can_request_extension(assignment, now),
+        "extension_options": portal.extension_options(assignment),
+        "ext_error": ext_error,
     }, status_code=status_code, headers=PRIVATE)
 
 
@@ -72,6 +77,21 @@ async def hand_in(token: str, request: Request, db: Session = Depends(get_db)):
         db.rollback()
         return _page(request, db, assignment, values=values, status_code=502,
                      errors={"work": "Our file storage did not respond. Please try again in a minute."})
+    db.commit()
+    return RedirectResponse(f"/task/{token}", status_code=303)
+
+@router.post("/task/{token}/extension")
+async def ask_for_time(token: str, request: Request, db: Session = Depends(get_db)):
+    assignment = _get(db, token)
+    form = await request.form()
+    hours, reason = _text(form.get("extra_hours")), _text(form.get("reason"))
+    try:
+        portal.request_extension(db, assignment, extra_hours=int(hours) if hours.isdigit() else 0, reason=reason)
+    except portal.SubmissionClosed:
+        return _page(request, db, assignment, status_code=409)
+    except portal.ExtensionError as exc:
+        return _page(request, db, assignment, ext_error=str(exc), status_code=400,
+                     values={"extra_hours": hours, "reason": reason})
     db.commit()
     return RedirectResponse(f"/task/{token}", status_code=303)
 

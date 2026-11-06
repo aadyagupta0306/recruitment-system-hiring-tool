@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from models import Application, EmailMessage, EmailTemplate, ScheduledJob, TaskAssignment, TaskBrief, User, StoredFile, TaskSubmission
 from models.enums import (ApplicationOutcome, EmailStatus, JobStatus, JobType, StageType,
-                          TaskBriefStatus, TaskPolicy, TaskStatus)
+                          TaskBriefStatus, TaskPolicy, TaskStatus, ExtensionStatus)
 from services import briefs as brief_service
 from services import candidates as candidate_service
 from services import pipeline
@@ -306,3 +306,93 @@ def panel(db: Session, application: Application, user: User, *, base_url: str,
                                        .where(StoredFile.task_submission_id == result.submission.id)
                                        .order_by(StoredFile.id)))
     return result
+
+# ---------- Extension decisions (Hiring Director only) ----------
+
+EXT_APPROVED_KEY = "task_extension_approved"
+EXT_DECLINED_KEY = "task_extension_declined"
+DEFAULT_EXT_APPROVED_SUBJECT = "Your extension is approved"
+DEFAULT_EXT_APPROVED_BODY = (
+    "Hi {{candidate_name}},\n\n"
+    "Good news: your extension for the {{task_title}} task has been approved. "
+    "Your new deadline is {{deadline}}.\n\n"
+    "Your task page: {{task_link}}\n\n"
+    "Team BEING."
+)
+DEFAULT_EXT_DECLINED_SUBJECT = "About your extension request"
+DEFAULT_EXT_DECLINED_BODY = (
+    "Hi {{candidate_name}},\n\n"
+    "Thanks for letting us know. We're not able to extend the deadline for the {{task_title}} task "
+    "this time, so it stays {{deadline}}.\n\n"
+    "Your task page: {{task_link}}\n\n"
+    "Team BEING."
+)
+
+
+def _queue_update(db: Session, assignment: TaskAssignment, key: str, default_subject: str,
+                  default_body: str, *, base_url: str, actor: User) -> None:
+    application = assignment.application
+    candidate, role = application.candidate, application.hiring_round.job_role
+    values = {
+        "candidate_name": candidate.full_name.split()[0], "role_title": role.title,
+        "task_title": (assignment.brief_snapshot or {}).get("title", "trial task"),
+        "task_link": task_link(base_url, assignment), "deadline": ist_label(assignment.current_deadline),
+        "company_name": "BEING.",
+    }
+    template = _template(db, key, role.id)
+    try:
+        subject = render(template.subject if template else default_subject, values)
+        body = render(template.body if template else default_body, values)
+    except TemplateError:
+        template = None
+        subject, body = render(default_subject, values), render(default_body, values)
+    db.add(EmailMessage(application=application, template=template, template_key=key,
+                        to_email=candidate.email, subject=subject, body=body,
+                        status=EmailStatus.APPROVED, requires_approval=False,
+                        idempotency_key=f"{key}:assignment:{assignment.id}", created_by_id=actor.id))
+
+
+def _waiting_extension(assignment: TaskAssignment, actor: User):
+    if not actor.is_hiring_director:
+        raise TaskError("Only the Hiring Director can decide on extensions.")
+    extension = assignment.extension
+    if extension is None or extension.status != ExtensionStatus.REQUESTED:
+        raise TaskError("There is no extension request waiting for a decision.")
+    if assignment.status not in (TaskStatus.SENT, TaskStatus.NOT_SUBMITTED):
+        raise TaskError("This task is no longer waiting for work.")
+    return extension
+
+
+def approve_extension(db: Session, assignment: TaskAssignment, actor: User, *, base_url: str,
+                      now: datetime | None = None) -> None:
+    now = now or now_utc()
+    extension = _waiting_extension(assignment, actor)
+    if extension.requested_deadline <= now:
+        raise TaskError("The requested deadline has already passed. Decline it, or cancel and resend the task.")
+
+    extension.status = ExtensionStatus.APPROVED
+    extension.decided_by_id = actor.id
+    extension.decided_at = now
+    assignment.current_deadline = extension.requested_deadline
+    assignment.status = TaskStatus.SENT  # re-opens the page if the old deadline had already passed
+    cancel_pending_jobs(db, assignment)
+    schedule_deadline_jobs(db, assignment, now)
+    _queue_update(db, assignment, EXT_APPROVED_KEY, DEFAULT_EXT_APPROVED_SUBJECT, DEFAULT_EXT_APPROVED_BODY,
+                  base_url=base_url, actor=actor)
+    record(db, actor=actor, action="task.extension_approved", entity_type="task_assignment",
+           entity_id=assignment.id, after={"deadline": assignment.current_deadline.isoformat()})
+    db.flush()
+
+
+def decline_extension(db: Session, assignment: TaskAssignment, actor: User, *, base_url: str,
+                      now: datetime | None = None) -> None:
+    now = now or now_utc()
+    extension = _waiting_extension(assignment, actor)
+    extension.status = ExtensionStatus.DECLINED
+    extension.decided_by_id = actor.id
+    extension.decided_at = now
+    _queue_update(db, assignment, EXT_DECLINED_KEY, DEFAULT_EXT_DECLINED_SUBJECT, DEFAULT_EXT_DECLINED_BODY,
+                  base_url=base_url, actor=actor)
+    record(db, actor=actor, action="task.extension_declined", entity_type="task_assignment",
+           entity_id=assignment.id)
+    db.flush()

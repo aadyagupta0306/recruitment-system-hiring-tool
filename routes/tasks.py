@@ -76,3 +76,22 @@ def cancel_task(assignment_id: int, request: Request, reason: str = Form(""),
     db.commit()
     flash(request, "Task cancelled. Its reminders and queued email were stopped.")
     return _back(assignment.application_id)
+
+@router.post("/tasks/{assignment_id}/extension/{decision}")
+def decide_extension(assignment_id: int, decision: str, request: Request,
+                     db: Session = Depends(get_db), user: User = Depends(current_user)):
+    assignment = db.get(TaskAssignment, assignment_id)
+    if assignment is None or decision not in ("approve", "decline"):
+        raise HTTPException(status_code=404, detail="Not found")
+    try:
+        if decision == "approve":
+            task_service.approve_extension(db, assignment, user, base_url=_base_url(request))
+        else:
+            task_service.decline_extension(db, assignment, user, base_url=_base_url(request))
+    except TaskError as exc:
+        flash(request, str(exc), "error")
+        return _back(assignment.application_id)
+    db.commit()
+    flash(request, "Extension approved. The new deadline and its reminders are set." if decision == "approve"
+          else "Extension declined. The original deadline stays.")
+    return _back(assignment.application_id)
