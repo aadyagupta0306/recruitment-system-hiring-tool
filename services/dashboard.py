@@ -9,6 +9,7 @@ from models import Application, DuplicateFlag, EmailMessage, HiringRound, Workfl
 from models.enums import ApplicationOutcome, DuplicateStatus, EmailStatus, RecordStatus, StageType
 from services.clock import IST, now_utc
 from services.pipeline import ON_BOARD
+from services import task_board
 
 
 def working_days_since(moment: datetime, now: datetime) -> int:
@@ -49,6 +50,8 @@ class Dashboard:
     closing_soon: list[HiringRound]
     duplicate_flags: list[DuplicateFlag]
     recent: list[Application]
+    tasks_to_review: int
+    extension_requests: int
 
 
 def build(db: Session, now: datetime | None = None) -> Dashboard:
@@ -104,4 +107,6 @@ def build(db: Session, now: datetime | None = None) -> Dashboard:
                                         .order_by(DuplicateFlag.id.desc()).limit(5))),
         recent=list(db.scalars(select(Application).options(selectinload(Application.candidate), with_round)
                                .order_by(Application.submitted_at.desc()).limit(6))),
+        tasks_to_review=len(task_board.to_review(db, now)),
+        extension_requests=len(task_board.extension_requests(db, now)),
     )

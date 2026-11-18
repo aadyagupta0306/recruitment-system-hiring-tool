@@ -597,9 +597,6 @@
   .min-w-190 {
     min-width: calc(var(--spacing) * 190);
   }
-  .min-w-200 {
-    min-width: calc(var(--spacing) * 200);
-  }
   .min-w-240 {
     min-width: calc(var(--spacing) * 240);
   }
@@ -1352,6 +1349,9 @@
     }
   }
   @media (width >= 80rem) {
+    .xl\:grid-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     .xl\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }

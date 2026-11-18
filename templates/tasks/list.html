@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Trial tasks · BEING. Recruitment{% endblock %}
+{% block content %}
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Trial tasks</h1>
+      <p class="mt-1.5 text-sm text-muted">Every task sent to applicants, across all roles and rounds.</p>
+    </div>
+    <a href="/briefs" class="btn-secondary">Brief library</a>
+  </header>
+
+  {% if message %}
+    <p class="mt-6 rounded-lg px-4 py-3 text-sm {% if message.kind == 'error' %}bg-bad-soft text-bad{% else %}bg-ok-soft text-ok{% endif %}">{{ message.text }}</p>
+  {% endif %}
+
+  <nav aria-label="Task lists" class="mt-6 flex flex-wrap gap-2">
+    {% for key, label in tabs %}
+      <a href="/tasks?tab={{ key }}" {% if tab == key %}aria-current="page"{% endif %}
+         class="rounded-full border px-3.5 py-1.5 text-sm {{ 'border-ink bg-ink text-paper' if tab == key else 'border-line text-muted hover:border-ink hover:text-ink' }}">
+        {{ label }} <span class="ml-1 font-semibold">{{ counts[key] }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  <section class="card mt-6">
+    {% if rows %}
+      <ul class="divide-y divide-line">
+        {% for row in rows %}
+          {% set t = row.assignment %}
+          {% set app = t.application %}
+          <li class="flex flex-wrap items-center gap-3 px-6 py-4">
+            <a href="/applications/{{ app.id }}#trial-task" class="min-w-0 flex-1">
+              <div class="font-medium hover:underline">{{ app.candidate.full_name }}</div>
+              <div class="truncate text-xs text-muted">{{ (t.brief_snapshot or {}).get("title", "Trial task") }} · {{ app.hiring_round.job_role.title }} · {{ app.hiring_round.name }}</div>
+            </a>
+            <span class="text-sm {{ 'font-medium text-bad' if row.late else 'text-muted' }}">{{ row.label }}</span>
+            {% if tab == "review" and row.late %}<span class="badge bg-bad-soft text-bad">Over 48h</span>{% endif %}
+            {% if tab == "review" and t.is_late %}<span class="badge bg-warn-soft text-warn">Submitted late</span>{% endif %}
+
+            {% if tab == "extensions" %}
+              {% if t.extension.reason %}<p class="w-full text-sm">“{{ t.extension.reason }}”</p>{% endif %}
+              {% if user.is_hiring_director %}
+                <div class="flex gap-2">
+                  <form method="post" action="/tasks/{{ t.id }}/extension/approve">
+                    <input type="hidden" name="back" value="/tasks?tab=extensions">
+                    <button type="submit" class="btn-primary">Approve</button>
+                  </form>
+                  <form method="post" action="/tasks/{{ t.id }}/extension/decline">
+                    <input type="hidden" name="back" value="/tasks?tab=extensions">
+                    <button type="submit" class="btn-secondary">Decline</button>
+                  </form>
+                </div>
+              {% else %}
+                <span class="text-xs text-muted">Waiting for the Hiring Director</span>
+              {% endif %}
+            {% else %}
+              <a href="/applications/{{ app.id }}#trial-task" class="btn-secondary">{{ "Review" if tab == "review" else "Open" }}</a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      {% set empty = {"review": "Nothing to review right now.", "waiting": "No tasks are waiting for work.",
+                      "extensions": "No extension requests waiting.", "missed": "No missed deadlines."} %}
+      <p class="px-6 py-14 text-center text-sm text-muted">{{ empty[tab] }}</p>
+    {% endif %}
+  </section>
+
+  {% if rows and tab == "review" %}
+    <p class="mt-3 text-sm text-muted">To review: open the work, write your verdict in the Note, then move them on (for example to Interview) or make a decision. They leave this list once they are out of the Task stage.</p>
+  {% elif rows and tab == "missed" %}
+    <p class="mt-3 text-sm text-muted">Open a person to reject them, or to cancel the task and send it again with a new deadline.</p>
+  {% endif %}
+{% endblock %}

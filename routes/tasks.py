@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
 from models import Application, TaskAssignment, TaskBrief, User
-from routes.deps import current_user, flash
+from routes.deps import current_user, flash, pop_flash
+from services import task_board
 from services import tasks as task_service
 from services.tasks import TaskError
+from templating import templates
 
 router = APIRouter()
 
@@ -78,11 +80,18 @@ def cancel_task(assignment_id: int, request: Request, reason: str = Form(""),
     return _back(assignment.application_id)
 
 @router.post("/tasks/{assignment_id}/extension/{decision}")
-def decide_extension(assignment_id: int, decision: str, request: Request,
+@router.post("/tasks/{assignment_id}/extension/{decision}")
+def decide_extension(assignment_id: int, decision: str, request: Request, back: str = Form(""),
                      db: Session = Depends(get_db), user: User = Depends(current_user)):
     assignment = db.get(TaskAssignment, assignment_id)
     if assignment is None or decision not in ("approve", "decline"):
         raise HTTPException(status_code=404, detail="Not found")
+
+    def go_back():
+        if back == "/tasks?tab=extensions":  # only ever our own list page
+            return RedirectResponse(back, status_code=303)
+        return _back(assignment.application_id)
+
     try:
         if decision == "approve":
             task_service.approve_extension(db, assignment, user, base_url=_base_url(request))
@@ -90,8 +99,29 @@ def decide_extension(assignment_id: int, decision: str, request: Request,
             task_service.decline_extension(db, assignment, user, base_url=_base_url(request))
     except TaskError as exc:
         flash(request, str(exc), "error")
-        return _back(assignment.application_id)
+        return go_back()
     db.commit()
     flash(request, "Extension approved. The new deadline and its reminders are set." if decision == "approve"
           else "Extension declined. The original deadline stays.")
-    return _back(assignment.application_id)
+    return go_back()
+
+# ---------- The Trial tasks page ----------
+
+@router.get("/tasks", response_class=HTMLResponse)
+def task_overview(request: Request, tab: str = "review",
+                  db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if task_board.mark_missed(db):
+        db.commit()
+    lists = {
+        "review": task_board.to_review(db),
+        "waiting": task_board.waiting(db),
+        "extensions": task_board.extension_requests(db),
+        "missed": task_board.missed(db),
+    }
+    if tab not in lists:
+        tab = "review"
+    return templates.TemplateResponse(request, "tasks/list.html", {
+        "user": user, "active": "tasks", "tab": tab, "tabs": task_board.TABS,
+        "counts": {key: len(rows) for key, rows in lists.items()}, "rows": lists[tab],
+        "message": pop_flash(request),
+    })

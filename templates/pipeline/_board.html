@@ -1,4 +1,5 @@
-  <div id="board" class="mt-6">
+
+<div id="board" class="mt-6">
 
   {% if error %}
     <p role="alert" class="mb-4 rounded-lg bg-bad-soft px-4 py-3 text-sm text-bad">{{ error }}</p>
@@ -26,9 +27,16 @@
             {% set a = card.application %}
             <article class="rounded-xl border border-line bg-paper p-3.5 shadow-xs">
               <a href="/applications/{{ a.id }}" class="font-medium hover:underline">{{ a.candidate.full_name }}</a>
+
+              {% if card.task %}
+                {% set tone = {"ok": "bg-ok-soft text-ok", "bad": "bg-bad-soft text-bad",
+                               "warn": "bg-warn-soft text-warn", "info": "bg-info-soft text-info"}[card.task[1]] %}
+                <span class="badge mt-1.5 {{ tone }}">{{ card.task[0] }}</span>
+              {% endif %}
+
               <p class="mt-0.5 text-xs text-muted">In stage {{ card.since }}{% if a.expected_pay %} · {{ a.expected_pay }}{% endif %}</p>
 
-                {% if a.outcome.value != "active" or a.is_repeat_applicant or card.flagged or a.coordinated_on_whatsapp %}
+              {% if a.outcome.value != "active" or a.is_repeat_applicant or card.flagged or a.coordinated_on_whatsapp %}
                 <div class="mt-2 flex flex-wrap gap-1">
                   {% if a.outcome.value == "on_hold" %}<span class="badge bg-warn-soft text-warn">On hold</span>{% endif %}
                   {% if a.is_repeat_applicant %}<span class="badge bg-info-soft text-info">Applied before</span>{% endif %}

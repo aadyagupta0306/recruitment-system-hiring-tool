@@ -2,7 +2,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
-from services import dashboard
+from services import dashboard, task_board
 from services.clock import IST, now_utc
 
 from fastapi import Depends, FastAPI, Request
@@ -80,6 +80,8 @@ def health():
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if task_board.mark_missed(db):
+        db.commit()
     today = now_utc().astimezone(IST)
     return templates.TemplateResponse(request, "home.html", {
         "active": "dashboard", "user": user, "d": dashboard.build(db),

@@ -6,12 +6,13 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from models import Application, HiringRound, StageChange, User, WorkflowStage
-from models.enums import ApplicationOutcome
+from models import Application, HiringRound, StageChange, TaskAssignment, User, WorkflowStage
+from models.enums import ApplicationOutcome, TaskStatus
 from services import candidates as candidate_service
 from services.audit import record
 from services.clock import now_utc
 from services import applications as application_service
+
 
 ON_BOARD = (ApplicationOutcome.ACTIVE, ApplicationOutcome.ON_HOLD)
 
@@ -95,6 +96,7 @@ class Card:
     flagged: bool
     prev: WorkflowStage | None = None
     next: WorkflowStage | None = None
+    task: tuple[str, str] | None = None  # (label, tone), e.g. ("Task submitted", "ok")
 
 
 @dataclass
@@ -117,6 +119,31 @@ def since_label(moved_at: datetime, now: datetime) -> str:
         return "since today"
     return "for 1 day" if days == 1 else f"for {days} days"
 
+def _task_badges(db: Session, applications: list[Application], now: datetime) -> dict[int, tuple[str, str]]:
+    """A small label for each application's current task, for the board cards."""
+    if not applications:
+        return {}
+    latest = {}
+    for task in db.scalars(select(TaskAssignment).where(
+            TaskAssignment.application_id.in_([a.id for a in applications]),
+            TaskAssignment.status.in_([TaskStatus.SENT, TaskStatus.SUBMITTED, TaskStatus.NOT_SUBMITTED]))
+            .order_by(TaskAssignment.id)):
+        latest[task.application_id] = task  # the newest one wins
+    badges = {}
+    for application_id, task in latest.items():
+        if task.status == TaskStatus.SUBMITTED:
+            badges[application_id] = ("Task submitted", "ok")
+        elif task.status == TaskStatus.NOT_SUBMITTED:
+            badges[application_id] = ("Task missed", "bad")
+        else:
+            hours = (task.current_deadline - now).total_seconds() / 3600
+            if hours < 0:
+                badges[application_id] = ("Task overdue", "bad")
+            elif hours < 24:
+                badges[application_id] = (f"Task due in {max(int(hours), 1)}h", "warn")
+            else:
+                badges[application_id] = (f"Task due in {int(hours // 24)}d", "info")
+    return badges
 
 def build_board(db: Session, hiring_round: HiringRound) -> Board:
     applications = list(db.scalars(
@@ -133,6 +160,7 @@ def build_board(db: Session, hiring_round: HiringRound) -> Board:
     flagged = candidate_service.flagged_candidate_ids(db, {a.candidate_id for a in on_board})
 
     now = now_utc()
+    badges = _task_badges(db, on_board, now)
     columns = [Column(stage) for stage in ordered_stages(hiring_round)]
     by_stage = {column.stage.id: column for column in columns}
     for application in on_board:
@@ -140,7 +168,9 @@ def build_board(db: Session, hiring_round: HiringRound) -> Board:
         if column is None:
             continue
         moved_at = last_moved.get(application.id) or application.submitted_at
-        column.cards.append(Card(application, since_label(moved_at, now), application.candidate_id in flagged))
+        card = Card(application, since_label(moved_at, now), application.candidate_id in flagged)
+        card.task = badges.get(application.id)
+        column.cards.append(card)
 
     for i, column in enumerate(columns):
         for card in column.cards:
