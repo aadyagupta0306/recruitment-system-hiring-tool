@@ -1,5 +1,6 @@
 
 """Setting up interviews: offering slots or fixing a time, the panel, reminders and emails."""
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
@@ -7,23 +8,10 @@ from urllib.parse import quote
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from models import (
-    Application,
-    EmailMessage,
-    Interview,
-    InterviewParticipant,
-    Notification,
-    ScheduledJob,
-    User,
-)
-from models.enums import (
-    ApplicationOutcome,
-    EmailStatus,
-    InterviewStatus,
-    JobStatus,
-    JobType,
-    StageType,
-)
+from models import (Application, EmailMessage, Interview, InterviewFeedback, InterviewParticipant, Notification,
+                    ScheduledJob, User)
+from models.enums import (ApplicationOutcome, EmailStatus, InterviewRecommendation, InterviewStatus, JobStatus,
+                          JobType, StageType)
 from services import candidates as candidate_service
 from services import google_calendar as calendar_service
 from services import pipeline
@@ -38,7 +26,8 @@ MIN_SLOTS, MAX_SLOTS = 2, 5
 MIN_NOTICE = timedelta(hours=1)
 MAX_AHEAD = timedelta(days=60)
 LIVE = (InterviewStatus.AWAITING_BOOKING, InterviewStatus.SCHEDULED)
-
+CHANGEABLE = (*LIVE, InterviewStatus.NO_SHOW)  # a no-show can be given another time
+RECOMMENDATIONS = {"hire": "Hire", "maybe": "Maybe", "no_hire": "No hire"}
 INVITE_KEY = "interview_invitation"
 SCHEDULED_KEY = "interview_scheduled"
 
@@ -734,10 +723,8 @@ def change_time(
     """Offer new slots or set a new time, e.g. after a reschedule request."""
     now = now or now_utc()
 
-    if interview.status not in LIVE:
-        raise InterviewError(
-            "Only an interview that is waiting or scheduled can be changed."
-        )
+    if interview.status not in CHANGEABLE:
+        raise InterviewError("Only a waiting, scheduled or no-show interview can be given a new time.")
 
     errors, slots, start = validate_when(data, now)
 
@@ -859,8 +846,100 @@ def set_meeting_link(
 
     db.flush()
 
+# ---------- After the interview ----------
+
+def mark_outcome(db: Session, interview: Interview, actor: User, outcome: str,
+                 now: datetime | None = None) -> None:
+    """Mark a scheduled interview as completed or a no-show, once its start time has passed."""
+    now = now or now_utc()
+    if outcome not in ("completed", "no_show"):
+        raise InterviewError("Choose completed or no-show.")
+    if interview.status != InterviewStatus.SCHEDULED:
+        raise InterviewError("Only a scheduled interview can be marked.")
+    if interview.scheduled_start > now:
+        raise InterviewError("This interview has not started yet.")
+
+    interview.status = InterviewStatus(outcome)
+    cancel_pending_jobs(db, interview)
+    application = interview.application
+    if interview.status == InterviewStatus.COMPLETED:
+        for participant in interview.participants:
+            if participant.user_id != actor.id:
+                db.add(Notification(user_id=participant.user_id, kind="feedback_needed",
+                                    title=f"Add your feedback: {application.candidate.full_name}",
+                                    body=f"{interview.title} · {application.hiring_round.job_role.title}",
+                                    link=f"/applications/{application.id}#interviews"))
+    record(db, actor=actor, action=f"interview.{outcome}", entity_type="interview", entity_id=interview.id)
+    db.flush()
+
+
+def save_feedback(db: Session, interview: Interview, actor: User, recommendation: str,
+                  notes: str | None) -> InterviewFeedback:
+    """Add or update one founder's feedback. Panel members and the Hiring Director only."""
+    if interview.status != InterviewStatus.COMPLETED:
+        raise InterviewError("Feedback can be added once the interview is marked completed.")
+    panel = {p.user_id for p in interview.participants}
+    if actor.id not in panel and not actor.is_hiring_director:
+        raise InterviewError("Only the panel or the Hiring Director can add feedback.")
+    try:
+        choice = InterviewRecommendation(recommendation)
+    except ValueError:
+        raise InterviewError("Choose Hire, Maybe or No hire.") from None
+    notes = (notes or "").strip() or None
+    if notes and len(notes) > 3000:
+        raise InterviewError("Keep the notes under 3,000 characters.")
+
+    feedback = next((f for f in interview.feedback if f.interviewer_id == actor.id), None)
+    if feedback is None:
+        feedback = InterviewFeedback(interview=interview, interviewer_id=actor.id, recommendation=choice, notes=notes)
+        db.add(feedback)
+    else:
+        feedback.recommendation = choice
+        feedback.notes = notes
+    db.flush()
+    record(db, actor=actor, action="interview.feedback_saved", entity_type="interview", entity_id=interview.id,
+           after={"recommendation": choice.value})
+
+    given = {f.interviewer_id for f in interview.feedback}
+    if panel and panel <= given:  # everyone on the panel has given feedback
+        application = interview.application
+        tally = Counter(RECOMMENDATIONS[f.recommendation.value] for f in interview.feedback)
+        summary = " · ".join(f"{count} {label}" for label, count in tally.items())
+        for director in db.scalars(select(User).where(User.is_hiring_director.is_(True), User.is_active.is_(True))):
+            if director.id != actor.id:
+                db.add(Notification(user_id=director.id, kind="feedback_complete",
+                                    title=f"All feedback in: {application.candidate.full_name}",
+                                    body=f"{interview.title} · {summary}",
+                                    link=f"/applications/{application.id}#interviews"))
+        db.flush()
+    return feedback
 
 # ---------- The card on the application page ----------
+
+@dataclass
+class FeedbackView:
+    can_give: bool
+    mine: InterviewFeedback | None
+    visible: list[InterviewFeedback]
+    hidden: int               # feedback this person can't see yet (they haven't given theirs)
+    waiting_for: list[str]    # panel names still to give feedback
+    counts: dict[str, int]    # {"hire": 2, "maybe": 1}
+
+
+def feedback_view(interview: Interview, user: User) -> FeedbackView:
+    panel = {p.user_id for p in interview.participants}
+    given = {f.interviewer_id: f for f in interview.feedback}
+    mine = given.get(user.id)
+    on_panel = user.id in panel
+    show_all = mine is not None or not on_panel  # panel members see others only after giving theirs
+    ordered = sorted(interview.feedback, key=lambda f: f.id or 0)
+    return FeedbackView(
+        can_give=on_panel or user.is_hiring_director, mine=mine,
+        visible=ordered if show_all else [], hidden=0 if show_all else len(ordered),
+        waiting_for=[p.user.full_name for p in interview.participants if p.user_id not in given],
+        counts=dict(Counter(f.recommendation.value for f in ordered)),
+    )
+
 
 @dataclass
 class InterviewCard:
@@ -872,67 +951,45 @@ class InterviewCard:
     slots: dict[int, list[datetime]] = field(default_factory=dict)
     links: dict[int, str] = field(default_factory=dict)
     whatsapp: dict[int, str] = field(default_factory=dict)
+    can_mark: dict[int, bool] = field(default_factory=dict)
+    feedback: dict[int, FeedbackView] = field(default_factory=dict)
 
 
-def card(
-    db: Session,
-    application: Application,
-    *,
-    base_url: str,
-) -> InterviewCard:
+def card(db: Session, application: Application, user: User, *, base_url: str,
+         now: datetime | None = None) -> InterviewCard:
+    now = now or now_utc()
     interviews = interviews_for(db, application)
     total = rounds_for(application.hiring_round)
     number = next_round_number(interviews, total)
     active = application.outcome == ApplicationOutcome.ACTIVE
-
-    result = InterviewCard(
-        interviews=interviews,
-        total_rounds=total,
-        next_round=number,
-        can_schedule=active and number is not None,
-    )
-
+    result = InterviewCard(interviews=interviews, total_rounds=total, next_round=number,
+                           can_schedule=active and number is not None)
     if not active:
-        result.blocked_reason = (
-            "Interviews can only be set up for active applicants."
-        )
+        result.blocked_reason = "Interviews can only be set up for active applicants."
     elif number is None:
-        done = sum(
-            1
-            for i in interviews
-            if i.status == InterviewStatus.COMPLETED
-        )
-
-        result.blocked_reason = (
-            f"All {total} interview rounds are done."
-            if done >= total
-            else "Finish the current interview before setting up the next one."
-        )
+        if any(i.status == InterviewStatus.NO_SHOW for i in interviews):
+            result.blocked_reason = "The last interview was a no-show. Give them another time, or make a decision."
+        elif sum(1 for i in interviews if i.status == InterviewStatus.COMPLETED) >= total:
+            result.blocked_reason = f"All {total} interview round{'s' if total != 1 else ''} done. Next: the decision."
+        else:
+            result.blocked_reason = "Finish the current interview before setting up the next one."
 
     wa = candidate_service.whatsapp_link(application.candidate.phone)
     first = application.candidate.full_name.split()[0]
-
     for interview in interviews:
         result.slots[interview.id] = slot_times(interview)
-
+        result.can_mark[interview.id] = (interview.status == InterviewStatus.SCHEDULED
+                                         and interview.scheduled_start <= now)
+        if interview.status == InterviewStatus.COMPLETED:
+            result.feedback[interview.id] = feedback_view(interview, user)
         if interview.status in LIVE:
             link = booking_link(base_url, interview)
             result.links[interview.id] = link
-
             if wa:
                 if interview.status == InterviewStatus.SCHEDULED:
-                    message = (
-                        f"Hi {first}, your BEING. interview is on "
-                        f"{ist_label(interview.scheduled_start)}. Details: {link}"
-                    )
+                    message = (f"Hi {first}, your BEING. interview is on {ist_label(interview.scheduled_start)}. "
+                               f"Details: {link}")
                 else:
-                    message = (
-                        f"Hi {first}, please pick a time for your "
-                        f"BEING. interview here: {link}"
-                    )
-
-                result.whatsapp[interview.id] = (
-                    f"{wa}{'&' if '?' in wa else '?'}text={quote(message)}"
-                )
-
+                    message = f"Hi {first}, please pick a time for your BEING. interview here: {link}"
+                result.whatsapp[interview.id] = f"{wa}{'&' if '?' in wa else '?'}text={quote(message)}"
     return result

@@ -85,7 +85,7 @@ def application_page(application_id: int, request: Request,
         "message": pop_flash(request),
         "whatsapp": candidate_service.whatsapp_link(application.candidate.phone),
         "task": task_service.panel(db, application, user, base_url=str(request.base_url).rstrip("/")),
-        "interviews": interview_service.card(db, application, base_url=str(request.base_url).rstrip("/")),
+        "interviews": interview_service.card(db, application, user, base_url=str(request.base_url).rstrip("/")),
     })
 
 

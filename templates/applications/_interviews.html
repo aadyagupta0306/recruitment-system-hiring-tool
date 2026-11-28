@@ -5,6 +5,11 @@
                  "completed": ("Completed", "bg-ok-soft text-ok"),
                  "no_show": ("No-show", "bg-bad-soft text-bad"),
                  "cancelled": ("Cancelled", "bg-canvas text-muted")} %}
+{% set recs = [("hire", "Hire", "bg-ok-soft text-ok"), ("maybe", "Maybe", "bg-warn-soft text-warn"),
+               ("no_hire", "No hire", "bg-bad-soft text-bad")] %}
+{% set rec_style = {"hire": ("Hire", "bg-ok-soft text-ok"), "maybe": ("Maybe", "bg-warn-soft text-warn"),
+                    "no_hire": ("No hire", "bg-bad-soft text-bad")} %}
+
 <section id="interviews" class="card p-6 text-sm">
   <div class="flex items-baseline justify-between gap-3">
     <h2 class="font-display text-lg font-semibold">Interviews</h2>
@@ -19,6 +24,7 @@
         <span class="badge {{ badge[1] }}">{{ badge[0] }}</span>
       </div>
 
+      {# ---------- When ---------- #}
       {% if i.scheduled_start and i.status.value != "awaiting_booking" %}
         <p class="mt-1">{{ i.scheduled_start | ist_date("%a %d %b, %I:%M %p") }} · {{ i.duration_minutes }} min</p>
       {% elif i.status.value == "awaiting_booking" %}
@@ -28,9 +34,10 @@
         </ul>
       {% endif %}
       <p class="mt-1 text-xs text-muted">Panel: {{ i.participants | map(attribute="user.full_name") | join(", ") }}</p>
-      {% if i.calendar_event_id %}
+      {% if i.calendar_event_id and i.status.value == "scheduled" %}
         <p class="mt-1 text-xs font-medium text-ok">✓ On the info@ calendar · invite sent to the candidate</p>
       {% endif %}
+
       {% if i.reschedule_note and i.status.value in ("awaiting_booking", "scheduled") %}
         <div class="mt-3 rounded-lg bg-warn-soft p-3 text-warn">
           <div class="font-medium">Candidate asked to reschedule</div>
@@ -39,6 +46,21 @@
         </div>
       {% endif %}
 
+      {# ---------- Mark completed / no-show (after the start time) ---------- #}
+      {% if c.can_mark.get(i.id) %}
+        <div class="mt-3 flex flex-wrap gap-2">
+          <form method="post" action="/interviews/{{ i.id }}/mark">
+            <input type="hidden" name="outcome" value="completed">
+            <button type="submit" class="btn-primary">Mark completed</button>
+          </form>
+          <form method="post" action="/interviews/{{ i.id }}/mark">
+            <input type="hidden" name="outcome" value="no_show">
+            <button type="submit" class="btn-secondary">No-show</button>
+          </form>
+        </div>
+      {% endif %}
+
+      {# ---------- Live: link, candidate page, change, cancel ---------- #}
       {% if i.id in c.links %}
         <div class="mt-3">
           {% if i.meeting_link %}
@@ -69,6 +91,59 @@
             <button type="submit" class="btn-secondary self-start">Cancel interview</button>
           </form>
         </details>
+      {% elif i.status.value == "no_show" %}
+        <a href="/interviews/{{ i.id }}/change" class="btn-secondary mt-3">Give another time</a>
+      {% endif %}
+
+      {# ---------- Feedback (after completed) ---------- #}
+      {% if i.status.value == "completed" %}
+        {% set fb = c.feedback[i.id] %}
+        <div class="mt-3 border-t border-line pt-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-medium">Feedback</span>
+            <div class="flex flex-wrap gap-1">
+              {% for key, label, tone in recs %}
+                {% if fb.counts.get(key) %}<span class="badge {{ tone }}">{{ fb.counts[key] }} {{ label }}</span>{% endif %}
+              {% endfor %}
+            </div>
+          </div>
+
+          {% for f in fb.visible %}
+            <div class="mt-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-medium">{{ f.interviewer.full_name }}</span>
+                <span class="badge {{ rec_style[f.recommendation.value][1] }}">{{ rec_style[f.recommendation.value][0] }}</span>
+              </div>
+              {% if f.notes %}<p class="mt-1 whitespace-pre-line text-muted">{{ f.notes }}</p>{% endif %}
+            </div>
+          {% endfor %}
+          {% if fb.hidden %}
+            <p class="mt-2 text-xs text-muted">{{ fb.hidden }} founder{{ "s have" if fb.hidden != 1 else " has" }} given feedback. Add yours to see it.</p>
+          {% endif %}
+          {% if fb.waiting_for %}
+            <p class="mt-2 text-xs text-muted">Waiting for: {{ fb.waiting_for | join(", ") }}</p>
+          {% endif %}
+
+          {% if fb.can_give %}
+            <details class="mt-3" {% if not fb.mine %}open{% endif %}>
+              <summary class="cursor-pointer text-muted underline">{{ "Edit your feedback" if fb.mine else "Add your feedback" }}</summary>
+              <form method="post" action="/interviews/{{ i.id }}/feedback" class="mt-2 flex flex-col gap-2">
+                <div class="flex flex-wrap gap-2">
+                  {% for key, label, tone in recs %}
+                    <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 has-checked:border-ink has-checked:bg-canvas">
+                      <input type="radio" name="recommendation" value="{{ key }}" required class="accent-ink"
+                             {% if fb.mine and fb.mine.recommendation.value == key %}checked{% endif %}>
+                      {{ label }}
+                    </label>
+                  {% endfor %}
+                </div>
+                <textarea name="notes" rows="3" maxlength="3000" class="input"
+                          placeholder="What stood out? Strengths, concerns, anything the others should know.">{{ fb.mine.notes if fb.mine and fb.mine.notes else "" }}</textarea>
+                <button type="submit" class="btn-secondary self-start">{{ "Update feedback" if fb.mine else "Save feedback" }}</button>
+              </form>
+            </details>
+          {% endif %}
+        </div>
       {% endif %}
     </div>
   {% else %}

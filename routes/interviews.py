@@ -122,7 +122,7 @@ def _change_page(request: Request, user: User, interview: Interview, data: Inter
 def change_interview(interview_id: int, request: Request,
                      db: Session = Depends(get_db), user: User = Depends(current_user)):
     interview = _get_interview(db, interview_id)
-    if interview.status not in interview_service.LIVE:
+    if interview.status not in interview_service.CHANGEABLE:
         flash(request, "This interview can no longer be changed.", "error")
         return _back(interview.application_id)
     return _change_page(request, user, interview, InterviewInput(round_number=interview.round_number))
@@ -142,4 +142,34 @@ async def save_interview_time(interview_id: int, request: Request,
         return _back(interview.application_id)
     db.commit()
     flash(request, "Interview time updated. Share the link again so the candidate sees the change.")
+    return _back(interview.application_id)
+
+# ---------- After the interview ----------
+
+@router.post("/interviews/{interview_id}/mark")
+def mark_interview(interview_id: int, request: Request, outcome: str = Form(""),
+                   db: Session = Depends(get_db), user: User = Depends(current_user)):
+    interview = _get_interview(db, interview_id)
+    try:
+        interview_service.mark_outcome(db, interview, user, outcome)
+    except InterviewError as exc:
+        flash(request, str(exc), "error")
+        return _back(interview.application_id)
+    db.commit()
+    flash(request, "Marked completed. The panel has been asked for feedback." if outcome == "completed"
+          else "Marked as a no-show. Give them another time, or make a decision.")
+    return _back(interview.application_id)
+
+
+@router.post("/interviews/{interview_id}/feedback")
+def save_feedback(interview_id: int, request: Request, recommendation: str = Form(""), notes: str = Form(""),
+                  db: Session = Depends(get_db), user: User = Depends(current_user)):
+    interview = _get_interview(db, interview_id)
+    try:
+        interview_service.save_feedback(db, interview, user, recommendation, notes)
+    except InterviewError as exc:
+        flash(request, str(exc), "error")
+        return _back(interview.application_id)
+    db.commit()
+    flash(request, "Feedback saved.")
     return _back(interview.application_id)
