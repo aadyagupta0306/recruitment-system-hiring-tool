@@ -1,0 +1,80 @@
+{# The Contract card, shown once the offer is accepted. Uses: contract (the card) #}
+{% set k = contract.contract %}
+{% set state = k.status.value %}
+<section id="contract" class="card p-6 text-sm">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-display text-lg font-semibold">Contract</h2>
+    <span class="badge {{ contract.label[1] }}">{{ contract.label[0] }}</span>
+  </div>
+
+  <dl class="mt-3 flex flex-col gap-2">
+    {% if k.sent_for_signature_at %}
+      <div class="flex justify-between gap-3"><dt class="text-muted">Sent for signature</dt><dd>{{ k.sent_for_signature_at | ist_date("%d %b %Y") }}</dd></div>
+    {% endif %}
+    {% if k.signed_at %}
+      <div class="flex justify-between gap-3"><dt class="text-muted">Signed</dt><dd>{{ k.signed_at | ist_date("%d %b %Y") }}</dd></div>
+    {% endif %}
+  </dl>
+
+  {% if k.signed_file %}
+    <a href="/files/{{ k.signed_file.id }}/view" target="_blank"
+       class="mt-3 flex items-center gap-3 rounded-xl border border-line p-3 hover:border-ink">
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-canvas" aria-hidden="true">📄</span>
+      <span class="min-w-0">
+        <span class="block font-medium">View signed contract</span>
+        <span class="block truncate text-xs text-muted">{{ k.signed_file.original_filename }}</span>
+      </span>
+    </a>
+  {% endif %}
+
+  {% if contract.can_edit %}
+    {# ---------- Status actions ---------- #}
+    {% if state == "not_prepared" %}
+      <form method="post" action="/contracts/{{ k.id }}/sent" class="mt-4 flex flex-col gap-2">
+        <input name="note" maxlength="1000" class="input" placeholder="How was it sent? (optional) e.g. DocuSign, emailed PDF">
+        <button type="submit" class="btn-secondary self-start">Mark sent for signature</button>
+      </form>
+    {% endif %}
+
+    {% if state in ("not_prepared", "pending_signature", "signed") %}
+      <details class="mt-4" {% if state == "pending_signature" %}open{% endif %}>
+        <summary class="cursor-pointer text-muted underline">{{ "Replace the signed file" if state == "signed" else "Upload the signed contract" }}</summary>
+        <form method="post" action="/contracts/{{ k.id }}/signed" enctype="multipart/form-data" class="mt-2 flex flex-col gap-2">
+          <label class="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-line px-4 py-5 text-center hover:border-ink">
+            <span class="font-medium">Choose the signed PDF</span>
+            <span class="text-xs text-muted">PDF only, up to 15 MB</span>
+            <input type="file" name="file" accept=".pdf,application/pdf" required class="mt-2 max-w-full text-xs">
+          </label>
+          <button type="submit" class="btn-primary self-start">{{ "Replace file" if state == "signed" else "Save as signed" }}</button>
+        </form>
+      </details>
+    {% endif %}
+
+    {% if state in ("not_prepared", "pending_signature") %}
+      <details class="mt-3">
+        <summary class="cursor-pointer text-muted underline">No contract needed</summary>
+        <form method="post" action="/contracts/{{ k.id }}/not-needed" class="mt-2 flex flex-col gap-2">
+          <input name="reason" required maxlength="1000" class="input" placeholder="Why? e.g. One-off freelance piece, paid per invoice">
+          <button type="submit" class="btn-secondary self-start">Mark not needed</button>
+        </form>
+      </details>
+    {% endif %}
+
+    {% if state == "not_applicable" and contract.is_director %}
+      <form method="post" action="/contracts/{{ k.id }}/reopen" class="mt-3">
+        <button type="submit" class="text-muted underline">Undo: a contract is needed after all</button>
+      </form>
+    {% endif %}
+
+    {# ---------- Notes ---------- #}
+    <form method="post" action="/contracts/{{ k.id }}/notes" class="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+      <label for="contract-notes" class="label">Notes</label>
+      <textarea id="contract-notes" name="notes" rows="2" maxlength="2000" class="input"
+                placeholder="e.g. Signed copy also in the Drive folder Hires/2026">{{ k.notes or "" }}</textarea>
+      <button type="submit" class="btn-secondary self-start">Save notes</button>
+    </form>
+  {% else %}
+    {% if k.notes %}<p class="mt-3 whitespace-pre-line text-muted">{{ k.notes }}</p>{% endif %}
+    <p class="mt-3 text-xs text-muted">Only the Hiring Director or the role owner can update the contract.</p>
+  {% endif %}
+</section>

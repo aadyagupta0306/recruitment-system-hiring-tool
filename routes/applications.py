@@ -14,6 +14,8 @@ from services import candidates as candidate_service
 from services import tasks as task_service
 from services.outcomes import OutcomeError
 from services import interviews as interview_service
+from services import offers as offer_service
+from services import contracts as contract_service
 from templating import templates
 
 router = APIRouter()
@@ -86,6 +88,8 @@ def application_page(application_id: int, request: Request,
         "whatsapp": candidate_service.whatsapp_link(application.candidate.phone),
         "task": task_service.panel(db, application, user, base_url=str(request.base_url).rstrip("/")),
         "interviews": interview_service.card(db, application, user, base_url=str(request.base_url).rstrip("/")),
+        "offer": offer_service.card(db, application, user),
+        "contract": contract_service.card(db, application, user),
     })
 
 

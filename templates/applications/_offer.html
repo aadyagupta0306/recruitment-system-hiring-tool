@@ -1,0 +1,115 @@
+{# The Selection and offer card on the application page. Uses: offer (the card), application #}
+{% set c = offer %}
+{% set o = c.offer %}
+{% set states = {"preparing": ("Draft", "bg-canvas text-muted"),
+                 "awaiting_approval": ("Waiting for approval", "bg-warn-soft text-warn"),
+                 "approved": ("Approved, not sent", "bg-info-soft text-info"),
+                 "sent": ("Sent, waiting for reply", "bg-info-soft text-info"),
+                 "accepted": ("Accepted · Hired", "bg-ok-soft text-ok"),
+                 "declined": ("Declined", "bg-bad-soft text-bad"),
+                 "withdrawn": ("Withdrawn", "bg-canvas text-muted")} %}
+
+<section id="offer" class="card p-6 text-sm">
+  <h2 class="font-display text-lg font-semibold">Selection and offer</h2>
+
+  {% if o %}
+    {% set state = o.status.value %}
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <span class="badge {{ states[state][1] }}">{{ states[state][0] }}</span>
+      <span class="text-xs text-muted">Selected by {{ o.selection_approved_by.full_name }} · {{ o.selection_approved_at | ist_date("%d %b %Y") }}</span>
+    </div>
+
+    <dl class="mt-3 flex flex-col gap-2">
+      <div class="flex justify-between gap-3"><dt class="text-muted">Pay</dt><dd class="text-right">{{ o.compensation or "—" }}</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-muted">Start date</dt><dd>{{ o.start_date.strftime("%d %b %Y") if o.start_date else "—" }}</dd></div>
+      <div class="flex justify-between gap-3">
+        <dt class="text-muted">Reply by</dt>
+        <dd class="text-right {{ 'font-medium text-bad' if c.deadline_passed }}">
+          {{ o.response_deadline | ist_date("%d %b, %I:%M %p") if o.response_deadline else "—" }}{% if c.deadline_passed %} · passed{% endif %}
+        </dd>
+      </div>
+      {% if o.terms %}<div><dt class="text-muted">Terms</dt><dd class="mt-1 whitespace-pre-line">{{ o.terms }}</dd></div>{% endif %}
+      {% if o.offer_approved_by %}<div class="text-xs text-muted">Approved by {{ o.offer_approved_by.full_name }} · {{ o.offer_approved_at | ist_date("%d %b, %I:%M %p") }}</div>{% endif %}
+      {% if o.sent_at %}<div class="text-xs text-muted">Sent {{ o.sent_at | ist_date("%d %b, %I:%M %p") }}</div>{% endif %}
+    </dl>
+
+    {# ---------- Actions by status ---------- #}
+    <div class="mt-4 flex flex-wrap gap-2">
+      {% if state in ("preparing", "awaiting_approval") %}
+        <a href="/offers/{{ o.id }}/edit" class="btn-secondary">{{ "Edit offer details" if o.compensation else "Fill in offer details" }}</a>
+        {% if c.is_director %}
+          <form method="post" action="/offers/{{ o.id }}/approve"><button type="submit" class="btn-primary">Approve offer</button></form>
+        {% elif state == "preparing" %}
+          <form method="post" action="/offers/{{ o.id }}/submit"><button type="submit" class="btn-primary">Send for approval</button></form>
+        {% endif %}
+      {% endif %}
+      {% if state == "approved" and c.can_decide %}
+        <form method="post" action="/offers/{{ o.id }}/send"><button type="submit" class="btn-primary">Send offer</button></form>
+      {% endif %}
+      {% if state in ("awaiting_approval", "approved") and c.is_director %}
+        <form method="post" action="/offers/{{ o.id }}/back-to-draft"><button type="submit" class="btn-secondary">Back to draft</button></form>
+      {% endif %}
+    </div>
+    {% if state == "awaiting_approval" and not c.is_director %}
+      <p class="mt-2 text-xs text-muted">Waiting for the Hiring Director to approve it.</p>
+    {% endif %}
+
+    {# ---------- The offer text, to send yourself until Phase 7 ---------- #}
+    {% if c.body %}
+      <div class="mt-4 rounded-lg bg-canvas p-3">
+        <div class="text-xs text-muted">Subject: {{ c.subject }}</div>
+        <textarea readonly rows="9" class="input mt-2 bg-paper text-xs" aria-label="Offer text">{{ c.body }}</textarea>
+        <button type="button" class="btn-secondary mt-2" data-copy="{{ c.body }}" onclick="copyTaskLink(this)">Copy offer text</button>
+        <p class="mt-2 text-xs text-muted">Until emails start in Phase 7, send this from info@beingcompany.in yourself.</p>
+      </div>
+    {% endif %}
+
+    {% if state == "sent" and c.can_decide %}
+      <div class="mt-4 border-t border-line pt-4">
+        <div class="font-medium">Their answer</div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <form method="post" action="/offers/{{ o.id }}/accept"><button type="submit" class="btn-primary">Accepted 🎉</button></form>
+        </div>
+        <details class="mt-3">
+          <summary class="cursor-pointer text-muted underline">They declined</summary>
+          <form method="post" action="/offers/{{ o.id }}/decline" class="mt-2 flex flex-col gap-2">
+            <input name="note" maxlength="500" class="input" placeholder="Why? (optional) e.g. Took another offer">
+            <button type="submit" class="btn-secondary self-start">Mark declined</button>
+          </form>
+        </details>
+      </div>
+    {% endif %}
+
+    {% if state == "accepted" %}
+      <p class="mt-4 rounded-lg bg-ok-soft p-3 font-medium text-ok">Hired on {{ o.responded_at | ist_date("%d %b %Y") }} 🎉 The contract comes next.</p>
+    {% endif %}
+
+    {% if c.is_director and state in ("preparing", "awaiting_approval", "approved", "sent") %}
+      <details class="mt-4">
+        <summary class="cursor-pointer text-muted underline">Withdraw this offer</summary>
+        <form method="post" action="/offers/{{ o.id }}/withdraw" class="mt-2 flex flex-col gap-2">
+          <input name="note" required maxlength="1000" class="input" placeholder="Why? e.g. Role put on hold">
+          <button type="submit" class="btn-secondary self-start">Withdraw offer</button>
+        </form>
+      </details>
+    {% endif %}
+
+  {% elif c.can_select %}
+    <p class="mt-2 text-muted">Happy with {{ application.candidate.full_name.split()[0] }}? Selecting them moves them to the Decision stage and starts the offer.</p>
+    <form method="post" action="/applications/{{ application.id }}/select" class="mt-3 flex flex-col gap-2">
+      <input name="note" maxlength="500" class="input" placeholder="Why? (optional) e.g. Strong reels and great attitude">
+      <button type="submit" class="btn-primary self-start">Select {{ application.candidate.full_name.split()[0] }}</button>
+    </form>
+  {% elif c.hint %}
+    <p class="mt-2 text-muted">{{ c.hint }}</p>
+  {% else %}
+    <p class="mt-2 text-muted">No offer.</p>
+  {% endif %}
+
+  {% if c.earlier %}
+    <div class="mt-4 border-t border-line pt-3 text-xs text-muted">
+      Earlier offers:
+      {% for e in c.earlier %}{{ states[e.status.value][0] }} ({{ e.created_at | ist_date("%d %b") }}){{ ", " if not loop.last }}{% endfor %}
+    </div>
+  {% endif %}
+</section>

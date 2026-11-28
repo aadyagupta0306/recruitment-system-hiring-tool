@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Offer details · BEING. Recruitment{% endblock %}
+{% block content %}
+  {% macro error(errors, name) %}{% if errors.get(name) %}<p class="mt-1.5 text-sm text-bad">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+
+  <a href="/applications/{{ application.id }}#offer" class="text-sm text-muted hover:text-ink">← {{ application.candidate.full_name }}</a>
+  <h1 class="mt-3 font-display text-3xl font-semibold tracking-tight md:text-4xl">Offer details</h1>
+  <p class="mt-1.5 text-sm text-muted">{{ application.candidate.full_name }} · {{ application.hiring_round.job_role.title }}</p>
+
+  <form method="post" action="/offers/{{ offer.id }}/edit" class="card mt-6 flex max-w-2xl flex-col gap-5 p-6">
+    <div>
+      <label for="compensation" class="label">Pay</label>
+      <input id="compensation" name="compensation" maxlength="150" value="{{ data.compensation }}" class="input mt-1.5"
+             placeholder="e.g. ₹15,000 per month, or ₹800 per reel">
+      {{ error(errors, "compensation") }}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="start_date" class="label">Start date</label>
+        <input id="start_date" name="start_date" type="date" value="{{ data.start_date }}" class="input mt-1.5">
+        {{ error(errors, "start_date") }}
+      </div>
+      <div>
+        <label for="response_deadline" class="label">Reply by <span class="font-normal text-muted">(India time)</span></label>
+        <input id="response_deadline" name="response_deadline" type="datetime-local" value="{{ data.response_deadline }}" class="input mt-1.5">
+        {{ error(errors, "response_deadline") }}
+      </div>
+    </div>
+    <div>
+      <label for="terms" class="label">Terms <span class="font-normal text-muted">(optional)</span></label>
+      <textarea id="terms" name="terms" rows="6" maxlength="5000" class="input mt-1.5"
+                placeholder="e.g. 3-month remote internship, paid per piece, possible PPO based on performance.">{{ data.terms }}</textarea>
+      {{ error(errors, "terms") }}
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn-primary">Save offer details</button>
+      <a href="/applications/{{ application.id }}#offer" class="btn-secondary">Back</a>
+    </div>
+  </form>
+{% endblock %}

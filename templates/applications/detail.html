@@ -156,6 +156,8 @@
 
       {% include "applications/_task.html" %}
       {% include "applications/_interviews.html" %}
+      {% include "applications/_offer.html" %}
+      {% if contract.contract %}{% include "applications/_contract.html" %}{% endif %}
       <section class="card p-6 text-sm">
         <h2 class="font-display text-lg font-semibold">Decision</h2>
         <p class="mt-2 flex items-center gap-2 text-muted">Currently {{ ui.outcome_badge(application.outcome) }}</p>
