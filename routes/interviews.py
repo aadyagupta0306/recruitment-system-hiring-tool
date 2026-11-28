@@ -9,7 +9,9 @@ from models.enums import ApplicationOutcome
 from routes.deps import current_user, flash
 from services import interviews as interview_service
 from services.interviews import InterviewError, InterviewInput, InterviewValidationError
+from services import interview_board
 from templating import templates
+
 
 router = APIRouter()
 
@@ -173,3 +175,19 @@ def save_feedback(interview_id: int, request: Request, recommendation: str = For
     db.commit()
     flash(request, "Feedback saved.")
     return _back(interview.application_id)
+
+# ---------- The Interviews page ----------
+
+@router.get("/interviews", response_class=HTMLResponse)
+def interview_overview(request: Request, tab: str = "upcoming", mine: str = "",
+                       db: Session = Depends(get_db), user: User = Depends(current_user)):
+    lists = interview_board.all_lists(db, user)
+    if tab not in lists:
+        tab = "upcoming"
+    only_mine = mine == "1" and tab in interview_board.INTERVIEW_TABS
+    rows = [r for r in lists[tab] if r.mine] if only_mine else lists[tab]
+    return templates.TemplateResponse(request, "interviews/list.html", {
+        "user": user, "active": "interviews", "tab": tab, "tabs": interview_board.TABS,
+        "counts": {key: len(items) for key, items in lists.items()}, "rows": rows,
+        "only_mine": only_mine, "interview_tab": tab in interview_board.INTERVIEW_TABS,
+    })

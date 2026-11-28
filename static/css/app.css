@@ -454,6 +454,9 @@
   .inline-block {
     display: inline-block;
   }
+  .inline-flex {
+    display: inline-flex;
+  }
   .table {
     display: table;
   }
@@ -729,6 +732,9 @@
     border-width: 1px;
     border-color: var(--color-line);
     background-color: var(--color-paper);
+  }
+  .rounded {
+    border-radius: 0.25rem;
   }
   .rounded-2xl {
     border-radius: var(--radius-2xl);

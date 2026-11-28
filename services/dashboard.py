@@ -9,7 +9,7 @@ from models import Application, DuplicateFlag, EmailMessage, HiringRound, Workfl
 from models.enums import ApplicationOutcome, DuplicateStatus, EmailStatus, RecordStatus, StageType
 from services.clock import IST, now_utc
 from services.pipeline import ON_BOARD
-from services import task_board
+from services import interview_board, task_board
 
 
 def working_days_since(moment: datetime, now: datetime) -> int:
@@ -52,6 +52,9 @@ class Dashboard:
     recent: list[Application]
     tasks_to_review: int
     extension_requests: int
+    interviews_this_week: int
+    offers_waiting: int
+    contracts_to_finish: int
 
 
 def build(db: Session, now: datetime | None = None) -> Dashboard:
@@ -109,4 +112,7 @@ def build(db: Session, now: datetime | None = None) -> Dashboard:
                                .order_by(Application.submitted_at.desc()).limit(6))),
         tasks_to_review=len(task_board.to_review(db, now)),
         extension_requests=len(task_board.extension_requests(db, now)),
+        interviews_this_week=interview_board.count_this_week(db, now),
+        offers_waiting=interview_board.count_offers_waiting(db),
+        contracts_to_finish=len(interview_board.contracts(db, now=now)),
     )

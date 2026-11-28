@@ -6,11 +6,11 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from models import Application, HiringRound, StageChange, TaskAssignment, User, WorkflowStage
-from models.enums import ApplicationOutcome, TaskStatus
+from models import Application, HiringRound, Interview, StageChange, TaskAssignment, User, WorkflowStage
+from models.enums import ApplicationOutcome, InterviewStatus, TaskStatus
 from services import candidates as candidate_service
 from services.audit import record
-from services.clock import now_utc
+from services.clock import IST, now_utc
 from services import applications as application_service
 
 
@@ -97,6 +97,7 @@ class Card:
     prev: WorkflowStage | None = None
     next: WorkflowStage | None = None
     task: tuple[str, str] | None = None  # (label, tone), e.g. ("Task submitted", "ok")
+    interview: tuple[str, str] | None = None  # e.g. ("Interview Tue 02 Dec", "info")
 
 
 @dataclass
@@ -145,6 +146,28 @@ def _task_badges(db: Session, applications: list[Application], now: datetime) ->
                 badges[application_id] = (f"Task due in {int(hours // 24)}d", "info")
     return badges
 
+def _interview_badges(db: Session, applications: list[Application], now: datetime) -> dict[int, tuple[str, str]]:
+    """A small label for each application's latest interview, for the board cards."""
+    if not applications:
+        return {}
+    latest = {}
+    for interview in db.scalars(select(Interview).where(
+            Interview.application_id.in_([a.id for a in applications]),
+            Interview.status != InterviewStatus.CANCELLED).order_by(Interview.round_number, Interview.id)):
+        latest[interview.application_id] = interview  # the latest round wins
+    badges = {}
+    for application_id, i in latest.items():
+        if i.status == InterviewStatus.AWAITING_BOOKING:
+            badges[application_id] = ("Picking a slot", "warn")
+        elif i.status == InterviewStatus.SCHEDULED:
+            badges[application_id] = (("Interview to mark", "warn") if i.scheduled_end < now
+                                      else (f"Interview {i.scheduled_start.astimezone(IST):%a %d %b}", "info"))
+        elif i.status == InterviewStatus.COMPLETED:
+            badges[application_id] = ("Interviewed", "ok")
+        elif i.status == InterviewStatus.NO_SHOW:
+            badges[application_id] = ("No-show", "bad")
+    return badges
+
 def build_board(db: Session, hiring_round: HiringRound) -> Board:
     applications = list(db.scalars(
         select(Application).where(Application.hiring_round_id == hiring_round.id)
@@ -161,6 +184,7 @@ def build_board(db: Session, hiring_round: HiringRound) -> Board:
 
     now = now_utc()
     badges = _task_badges(db, on_board, now)
+    interview_badges = _interview_badges(db, on_board, now)
     columns = [Column(stage) for stage in ordered_stages(hiring_round)]
     by_stage = {column.stage.id: column for column in columns}
     for application in on_board:
@@ -170,6 +194,7 @@ def build_board(db: Session, hiring_round: HiringRound) -> Board:
         moved_at = last_moved.get(application.id) or application.submitted_at
         card = Card(application, since_label(moved_at, now), application.candidate_id in flagged)
         card.task = badges.get(application.id)
+        card.interview = interview_badges.get(application.id)
         column.cards.append(card)
 
     for i, column in enumerate(columns):

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Interviews · BEING. Recruitment{% endblock %}
+{% block content %}
+  <header>
+    <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Interviews and offers</h1>
+    <p class="mt-1.5 text-sm text-muted">Everything after the task stage, across all roles and rounds.</p>
+  </header>
+
+  <nav aria-label="Lists" class="mt-6 flex flex-wrap gap-2">
+    {% for key, label in tabs %}
+      <a href="/interviews?tab={{ key }}{{ '&mine=1' if only_mine and key in ('upcoming', 'waiting', 'reschedule', 'wrapup') }}"
+         {% if tab == key %}aria-current="page"{% endif %}
+         class="rounded-full border px-3.5 py-1.5 text-sm {{ 'border-ink bg-ink text-paper' if tab == key else 'border-line text-muted hover:border-ink hover:text-ink' }}">
+        {{ label }} <span class="ml-1 font-semibold">{{ counts[key] }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if interview_tab %}
+    <a href="/interviews?tab={{ tab }}{{ '' if only_mine else '&mine=1' }}"
+       class="mt-4 inline-flex items-center gap-2 text-sm {{ 'font-medium text-ink' if only_mine else 'text-muted' }}">
+      <span class="flex size-4 items-center justify-center rounded border {{ 'border-ink bg-ink text-paper' if only_mine else 'border-line' }}" aria-hidden="true">{{ "✓" if only_mine }}</span>
+      Only interviews I'm on the panel for
+    </a>
+  {% endif %}
+
+  <section class="card mt-4">
+    {% if rows %}
+      <ul class="divide-y divide-line">
+        {% for row in rows %}
+          {% set app = row.application %}
+          <li>
+            <a href="{{ row.link }}" class="flex flex-wrap items-center gap-3 px-6 py-4 hover:bg-canvas">
+              <div class="min-w-0 flex-1">
+                <div class="font-medium">{{ app.candidate.full_name }}</div>
+                <div class="truncate text-xs text-muted">{{ row.title }} · {{ app.hiring_round.job_role.title }} · {{ app.hiring_round.name }}</div>
+              </div>
+              <span class="text-sm {{ 'font-medium text-bad' if row.late else 'text-muted' }}">{{ row.label }}</span>
+              {% if row.mine %}<span class="badge bg-info-soft text-info">You're on the panel</span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      {% set empty = {"upcoming": "No interviews coming up.", "waiting": "Nobody is picking a slot right now.",
+                      "reschedule": "No reschedule requests.", "wrapup": "Nothing to wrap up. All interviews are marked and all feedback is in.",
+                      "offers": "No live offers.", "contracts": "All contracts are done."} %}
+      <p class="px-6 py-14 text-center text-sm text-muted">{{ empty[tab] }}</p>
+    {% endif %}
+  </section>
+{% endblock %}

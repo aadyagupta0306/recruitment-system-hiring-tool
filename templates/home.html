@@ -41,6 +41,21 @@
       <span class="font-display text-4xl font-semibold tracking-tight">{{ d.extension_requests }}</span>
       <span class="text-sm text-muted">Waiting for the Hiring Director</span>
     </a>
+    <a href="/interviews?tab=upcoming" class="card flex flex-col gap-1.5 p-5 hover:border-ink">
+      <span class="text-sm text-muted">Interviews this week</span>
+      <span class="font-display text-4xl font-semibold tracking-tight">{{ d.interviews_this_week }}</span>
+      <span class="text-sm text-muted">Scheduled in the next 7 days</span>
+    </a>
+    <a href="/interviews?tab=offers" class="card flex flex-col gap-1.5 p-5 hover:border-ink">
+      <span class="text-sm text-muted">Offers awaiting approval</span>
+      <span class="font-display text-4xl font-semibold tracking-tight">{{ d.offers_waiting }}</span>
+      <span class="text-sm text-muted">Waiting for the Hiring Director</span>
+    </a>
+    <a href="/interviews?tab=contracts" class="card flex flex-col gap-1.5 p-5 hover:border-ink">
+      <span class="text-sm text-muted">Contracts to finish</span>
+      <span class="font-display text-4xl font-semibold tracking-tight">{{ d.contracts_to_finish }}</span>
+      <span class="text-sm text-muted">Hired, contract not signed yet</span>
+    </a>
     <div class="card flex flex-col gap-1.5 p-5">
       <span class="text-sm text-muted">Emails queued</span>
       <span class="font-display text-4xl font-semibold tracking-tight">{{ d.emails_queued }}</span>
