@@ -159,6 +159,32 @@ def check_link(link: str | None) -> str | None:
     return None
 
 
+def validate_when(data: InterviewInput, now: datetime):
+    """Checks just the time part: offered slots or one fixed time. Returns (errors, slots, start)."""
+    errors: dict[str, str] = {}
+    slots, start = [], None
+    if data.mode == "slots":
+        for text in data.slots:
+            moment, problem = _check_time(text, now)
+            if problem:
+                errors["slots"] = problem
+                break
+            slots.append(moment)
+        if "slots" not in errors:
+            if len(set(slots)) != len(slots):
+                errors["slots"] = "Two of the slots are the same time."
+            elif not MIN_SLOTS <= len(slots) <= MAX_SLOTS:
+                errors["slots"] = f"Offer between {MIN_SLOTS} and {MAX_SLOTS} time slots."
+    else:
+        if not data.start:
+            errors["start"] = "Enter the interview time."
+        else:
+            start, problem = _check_time(data.start, now)
+            if problem:
+                errors["start"] = problem
+    return errors, sorted(slots), start
+
+
 def validate(db: Session, application: Application, data: InterviewInput, now: datetime):
     """Returns (errors, slot times, fixed start time)."""
     errors: dict[str, str] = {}
@@ -183,27 +209,9 @@ def validate(db: Session, application: Application, data: InterviewInput, now: d
     if problem := check_link(data.meeting_link):
         errors["meeting_link"] = problem
 
-    slots, start = [], None
-    if data.mode == "slots":
-        for text in data.slots:
-            moment, problem = _check_time(text, now)
-            if problem:
-                errors["slots"] = problem
-                break
-            slots.append(moment)
-        if "slots" not in errors:
-            if len(set(slots)) != len(slots):
-                errors["slots"] = "Two of the slots are the same time."
-            elif not MIN_SLOTS <= len(slots) <= MAX_SLOTS:
-                errors["slots"] = f"Offer between {MIN_SLOTS} and {MAX_SLOTS} time slots."
-    else:
-        if not data.start:
-            errors["start"] = "Enter the interview time."
-        else:
-            start, problem = _check_time(data.start, now)
-            if problem:
-                errors["start"] = problem
-    return errors, sorted(slots), start
+    when_errors, slots, start = validate_when(data, now)
+    errors.update(when_errors)
+    return errors, slots, start
 
 
 # ---------- Emails and reminders ----------
@@ -237,16 +245,18 @@ def _values(interview: Interview, base_url: str) -> dict:
     }
 
 
-def queue_scheduled_email(db: Session, interview: Interview, base_url: str, actor: User | None) -> None:
-    stamp = interview.scheduled_start.strftime("%Y%m%d%H%M")  # a new time = a new email
+def queue_scheduled_email(db: Session, interview: Interview, base_url: str, actor: User | None,
+                          now: datetime | None = None) -> None:
+    made = (now or now_utc()).strftime("%Y%m%d%H%M%S")
+    stamp = interview.scheduled_start.strftime("%Y%m%d%H%M")
     _queue(db, interview.application, SCHEDULED_KEY, DEFAULT_SCHEDULED_SUBJECT, DEFAULT_SCHEDULED_BODY,
-           _values(interview, base_url), idempotency_key=f"{SCHEDULED_KEY}:interview:{interview.id}:{stamp}",
-           actor=actor)
+           _values(interview, base_url),
+           idempotency_key=f"{SCHEDULED_KEY}:interview:{interview.id}:{stamp}:{made}", actor=actor)
 
 
 def schedule_reminders(db: Session, interview: Interview, now: datetime) -> None:
     """24-hour and 1-hour reminders. Phase 7's job runner sends them."""
-    stamp = interview.scheduled_start.strftime("%Y%m%d%H%M")
+    stamp = f"{interview.scheduled_start:%Y%m%d%H%M}:{now:%Y%m%d%H%M%S}"
     for job_type, before in ((JobType.INTERVIEW_REMINDER_24H, timedelta(hours=24)),
                              (JobType.INTERVIEW_REMINDER_1H, timedelta(hours=1))):
         run_at = interview.scheduled_start - before
@@ -293,7 +303,7 @@ def schedule(db: Session, application: Application, actor: User, data: Interview
         pipeline.move_to_stage(db, application, stage, actor, reason=f"{interview.title} set up", save_as_note=False)
 
     if interview.status == InterviewStatus.SCHEDULED:
-        queue_scheduled_email(db, interview, base_url, actor)
+        queue_scheduled_email(db, interview, base_url, actor, now)
         schedule_reminders(db, interview, now)
     else:
         _queue(db, application, INVITE_KEY, DEFAULT_INVITE_SUBJECT, DEFAULT_INVITE_BODY,
@@ -313,6 +323,14 @@ def schedule(db: Session, application: Application, actor: User, data: Interview
     return interview
 
 
+def _cancel_unsent_emails(db: Session, interview: Interview) -> None:
+    for email in db.scalars(select(EmailMessage).where(or_(
+            EmailMessage.idempotency_key.like(f"%:interview:{interview.id}"),
+            EmailMessage.idempotency_key.like(f"%:interview:{interview.id}:%")))):
+        if email.status in (EmailStatus.DRAFT, EmailStatus.AWAITING_APPROVAL, EmailStatus.APPROVED):
+            email.status = EmailStatus.CANCELLED  # never sent, so never will be
+
+
 def cancel(db: Session, interview: Interview, actor: User, reason: str | None) -> None:
     if interview.status not in LIVE:
         raise InterviewError("Only an interview that is waiting or scheduled can be cancelled.")
@@ -321,13 +339,50 @@ def cancel(db: Session, interview: Interview, actor: User, reason: str | None) -
         raise InterviewError("Say why the interview is being cancelled.")
     interview.status = InterviewStatus.CANCELLED
     cancel_pending_jobs(db, interview)
-    for email in db.scalars(select(EmailMessage).where(or_(
-            EmailMessage.idempotency_key.like(f"%:interview:{interview.id}"),
-            EmailMessage.idempotency_key.like(f"%:interview:{interview.id}:%")))):
-        if email.status in (EmailStatus.DRAFT, EmailStatus.AWAITING_APPROVAL, EmailStatus.APPROVED):
-            email.status = EmailStatus.CANCELLED  # never sent, so never will be
+    _cancel_unsent_emails(db, interview)
     record(db, actor=actor, action="interview.cancelled", entity_type="interview", entity_id=interview.id,
            note=reason)
+    db.flush()
+
+def change_time(db: Session, interview: Interview, actor: User, data: InterviewInput, *,
+                base_url: str, now: datetime | None = None) -> None:
+    """Offer new slots or set a new time, e.g. after a reschedule request."""
+    now = now or now_utc()
+    if interview.status not in LIVE:
+        raise InterviewError("Only an interview that is waiting or scheduled can be changed.")
+    errors, slots, start = validate_when(data, now)
+    if errors:
+        raise InterviewValidationError(errors)
+
+    cancel_pending_jobs(db, interview)
+    _cancel_unsent_emails(db, interview)
+    application = interview.application
+    if data.mode == "slots":
+        interview.status = InterviewStatus.AWAITING_BOOKING
+        interview.offered_slots = [s.isoformat() for s in slots]
+        interview.scheduled_start = None
+        interview.scheduled_end = None
+        _queue(db, application, INVITE_KEY, DEFAULT_INVITE_SUBJECT, DEFAULT_INVITE_BODY,
+               _values(interview, base_url),
+               idempotency_key=f"{INVITE_KEY}:interview:{interview.id}:{now:%Y%m%d%H%M%S}", actor=actor)
+        when = "new slots offered"
+    else:
+        interview.status = InterviewStatus.SCHEDULED
+        interview.scheduled_start = start
+        interview.scheduled_end = start + timedelta(minutes=interview.duration_minutes)
+        queue_scheduled_email(db, interview, base_url, actor, now)
+        schedule_reminders(db, interview, now)
+        when = ist_label(start)
+    interview.reschedule_note = None  # the request has been dealt with
+
+    for participant in interview.participants:
+        if participant.user_id != actor.id:
+            db.add(Notification(user_id=participant.user_id, kind="interview_changed",
+                                title=f"Interview moved: {application.candidate.full_name}",
+                                body=f"{interview.title} · {when}",
+                                link=f"/applications/{application.id}#interviews"))
+    record(db, actor=actor, action="interview.time_changed", entity_type="interview", entity_id=interview.id,
+           after={"mode": data.mode, "start": start.isoformat() if start else None, "slots": len(slots)})
     db.flush()
 
 

@@ -54,6 +54,8 @@ class Interview(TimestampMixin, Base):
     booking_token: Mapped[Optional[str]] = mapped_column(String(40), unique=True, default=_new_token)
     instructions: Mapped[Optional[str]] = mapped_column(Text)
     created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    reschedule_note: Mapped[Optional[str]] = mapped_column(Text)  # the candidate's "when I'm free" message
+    reschedule_requested_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     application: Mapped["Application"] = relationship()
     participants: Mapped[list["InterviewParticipant"]] = relationship(

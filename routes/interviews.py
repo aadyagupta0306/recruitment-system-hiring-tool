@@ -107,3 +107,39 @@ def save_meeting_link(interview_id: int, request: Request, meeting_link: str = F
     db.commit()
     flash(request, "Meeting link saved. It shows on the candidate's interview page.")
     return _back(interview.application_id)
+
+# ---------- Change the time ----------
+
+def _change_page(request: Request, user: User, interview: Interview, data: InterviewInput,
+                 errors: dict | None = None, status_code: int = 200):
+    return templates.TemplateResponse(request, "interviews/change.html", {
+        "user": user, "active": "candidates", "interview": interview, "application": interview.application,
+        "data": data, "errors": errors or {}, "max_slots": interview_service.MAX_SLOTS,
+    }, status_code=status_code)
+
+
+@router.get("/interviews/{interview_id}/change", response_class=HTMLResponse)
+def change_interview(interview_id: int, request: Request,
+                     db: Session = Depends(get_db), user: User = Depends(current_user)):
+    interview = _get_interview(db, interview_id)
+    if interview.status not in interview_service.LIVE:
+        flash(request, "This interview can no longer be changed.", "error")
+        return _back(interview.application_id)
+    return _change_page(request, user, interview, InterviewInput(round_number=interview.round_number))
+
+
+@router.post("/interviews/{interview_id}/change")
+async def save_interview_time(interview_id: int, request: Request,
+                              db: Session = Depends(get_db), user: User = Depends(current_user)):
+    interview = _get_interview(db, interview_id)
+    data = InterviewInput.from_form(await request.form())
+    try:
+        interview_service.change_time(db, interview, user, data, base_url=_base_url(request))
+    except InterviewValidationError as exc:
+        return _change_page(request, user, interview, data, exc.errors, status_code=400)
+    except InterviewError as exc:
+        flash(request, str(exc), "error")
+        return _back(interview.application_id)
+    db.commit()
+    flash(request, "Interview time updated. Share the link again so the candidate sees the change.")
+    return _back(interview.application_id)

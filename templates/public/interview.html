@@ -1,0 +1,92 @@
+{% extends "public/base.html" %}
+{% block title %}{{ i.title or "Interview" }} · BEING.{% endblock %}
+{% block content %}
+  <div class="mx-auto w-full max-w-2xl">
+    <p class="text-sm text-muted">Interview · {{ role_title }}</p>
+    <h1 class="mt-1.5 font-display text-3xl font-semibold tracking-tight">{{ i.title or "Interview" }}</h1>
+    <p class="mt-2 text-muted">
+      Hi {{ first_name }}, {% if state == "pick" %}please pick a time for your interview with BEING.{% else %}here are the details of your interview with BEING.{% endif %}
+    </p>
+
+    {% if message %}<p class="mt-6 rounded-xl bg-ok-soft px-5 py-4 text-sm text-ok">{{ message }}</p>{% endif %}
+    {% if error %}<p class="mt-6 rounded-xl bg-bad-soft px-5 py-4 text-sm text-bad">{{ error }}</p>{% endif %}
+
+    {% if state == "pick" %}
+      {% if slots %}
+        <section class="card mt-6 p-6">
+          <h2 class="font-display text-lg font-semibold">Pick a time</h2>
+          <p class="mt-1 text-sm text-muted">All times are India time. The interview takes {{ i.duration_minutes }} minutes.</p>
+          <form method="post" action="/interview/{{ i.booking_token }}/book" data-once class="mt-4 flex flex-col gap-2">
+            {% for s in slots %}
+              <label class="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line px-4 py-3 has-checked:border-ink has-checked:bg-canvas">
+                <input type="radio" name="slot" value="{{ s.isoformat() }}" required class="accent-ink">
+                <span class="font-medium">{{ s | ist_date("%A, %d %B") }}</span>
+                <span class="text-muted">{{ s | ist_date("%I:%M %p") }}</span>
+              </label>
+            {% endfor %}
+            <button type="submit" class="btn-primary mt-3 self-start">Confirm this time</button>
+          </form>
+        </section>
+      {% else %}
+        <div class="mt-6 rounded-2xl bg-canvas p-5 text-sm">All the offered times have passed. Ask for new times below.</div>
+      {% endif %}
+
+    {% elif state == "scheduled" %}
+      <div class="mt-6 rounded-2xl bg-ink p-5 text-paper">
+        <div class="text-sm opacity-80">Your interview</div>
+        <div class="mt-1 font-display text-xl font-semibold">
+          {{ i.scheduled_start | ist_date("%A, %d %B, %I:%M %p") }} <span class="text-sm font-normal opacity-80">India time</span>
+        </div>
+        <div class="mt-1 text-sm">{{ i.duration_minutes }} minutes</div>
+      </div>
+      <section class="card mt-6 flex flex-col gap-4 p-6 text-sm">
+        <div>
+          <h2 class="font-display text-lg font-semibold">Meeting link</h2>
+          {% if i.meeting_link %}
+            <a href="{{ i.meeting_link }}" target="_blank" rel="noopener noreferrer" class="btn-primary mt-3">Join the meeting</a>
+            <p class="mt-2 text-xs break-all text-muted">{{ i.meeting_link }}</p>
+          {% else %}
+            <p class="mt-1 text-muted">We will share the meeting link before the interview.</p>
+          {% endif %}
+        </div>
+        <a href="{{ calendar }}" target="_blank" rel="noopener noreferrer" class="btn-secondary self-start">Add to Google Calendar</a>
+      </section>
+
+    {% elif state == "done" %}
+      <div class="mt-6 rounded-2xl bg-canvas p-5 text-sm">This interview has taken place. Thank you! We will be in touch.</div>
+    {% else %}
+      <div class="mt-6 rounded-2xl bg-canvas p-5 text-sm">This interview is no longer active. If you think this is a mistake, please contact the BEING. team.</div>
+    {% endif %}
+
+    {% if state in ("pick", "scheduled") and i.instructions %}
+      <section class="card mt-6 p-6 text-sm">
+        <h2 class="font-display text-lg font-semibold">Notes from the team</h2>
+        <p class="mt-2 whitespace-pre-line">{{ i.instructions }}</p>
+      </section>
+    {% endif %}
+
+    {% if can_reschedule %}
+      <details class="card mt-6 p-5" {% if error and values.get("message") %}open{% endif %}>
+        <summary class="cursor-pointer font-medium">{{ "None of these times work?" if state == "pick" else "Need to reschedule?" }}</summary>
+        <p class="mt-2 text-sm text-muted">You can ask once. Tell us when you are free, and the team will offer new times.</p>
+        <form method="post" action="/interview/{{ i.booking_token }}/reschedule" class="mt-4 flex flex-col gap-3">
+          <textarea name="message" rows="3" minlength="10" maxlength="1000" required class="input"
+                    placeholder="e.g. Any time after 4 PM on weekdays">{{ values.get("message", "") }}</textarea>
+          <button type="submit" class="btn-secondary self-start">Send request</button>
+        </form>
+      </details>
+    {% elif i.reschedule_note and state in ("pick", "scheduled") %}
+      <p class="mt-6 rounded-xl bg-info-soft px-5 py-4 text-sm text-info">You asked to reschedule. The team will send you new times soon.</p>
+    {% endif %}
+  </div>
+
+  <script>
+    document.querySelectorAll("form[data-once]").forEach((form) => {
+      form.addEventListener("submit", () => {
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        button.textContent = "Booking…";
+      });
+    });
+  </script>
+{% endblock %}
