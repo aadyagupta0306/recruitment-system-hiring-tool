@@ -1,0 +1,72 @@
+{# The Interviews card on the application page. Uses: interviews (the card), application #}
+{% set c = interviews %}
+{% set badges = {"awaiting_booking": ("Waiting for a slot", "bg-warn-soft text-warn"),
+                 "scheduled": ("Scheduled", "bg-info-soft text-info"),
+                 "completed": ("Completed", "bg-ok-soft text-ok"),
+                 "no_show": ("No-show", "bg-bad-soft text-bad"),
+                 "cancelled": ("Cancelled", "bg-canvas text-muted")} %}
+<section id="interviews" class="card p-6 text-sm">
+  <div class="flex items-baseline justify-between gap-3">
+    <h2 class="font-display text-lg font-semibold">Interviews</h2>
+    <span class="text-xs text-muted">{{ c.total_rounds }} round{{ "s" if c.total_rounds != 1 }}</span>
+  </div>
+
+  {% for i in c.interviews %}
+    {% set badge = badges[i.status.value] %}
+    <div class="mt-4 rounded-lg border border-line p-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-medium">{{ i.title or "Interview " ~ i.round_number }}</span>
+        <span class="badge {{ badge[1] }}">{{ badge[0] }}</span>
+      </div>
+
+      {% if i.scheduled_start and i.status.value != "awaiting_booking" %}
+        <p class="mt-1">{{ i.scheduled_start | ist_date("%a %d %b, %I:%M %p") }} · {{ i.duration_minutes }} min</p>
+      {% elif i.status.value == "awaiting_booking" %}
+        <p class="mt-1 text-muted">Slots offered ({{ i.duration_minutes }} min):</p>
+        <ul class="mt-1 flex flex-col gap-0.5">
+          {% for s in c.slots[i.id] %}<li>{{ s | ist_date("%a %d %b, %I:%M %p") }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      <p class="mt-1 text-xs text-muted">Panel: {{ i.participants | map(attribute="user.full_name") | join(", ") }}</p>
+
+      {% if i.id in c.links %}
+        <div class="mt-3">
+          {% if i.meeting_link %}
+            <a href="{{ i.meeting_link }}" target="_blank" rel="noopener noreferrer" class="break-all underline">{{ i.meeting_link }}</a>
+          {% endif %}
+          <form method="post" action="/interviews/{{ i.id }}/meeting-link" class="mt-2 flex gap-2">
+            <input name="meeting_link" value="{{ i.meeting_link or '' }}" class="input" placeholder="https://meet.google.com/..." aria-label="Meeting link">
+            <button type="submit" class="btn-secondary shrink-0">{{ "Update" if i.meeting_link else "Add link" }}</button>
+          </form>
+        </div>
+
+        <div class="mt-3 rounded-lg bg-canvas p-3">
+          <div class="text-xs text-muted">Candidate's interview page</div>
+          <div class="mt-1 font-mono text-xs break-all">{{ c.links[i.id] }}</div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button type="button" class="btn-secondary" data-copy="{{ c.links[i.id] }}" onclick="copyTaskLink(this)">Copy link</button>
+            {% if c.whatsapp.get(i.id) %}
+              <a href="{{ c.whatsapp[i.id] }}" target="_blank" rel="noopener" class="btn-secondary">Send on WhatsApp</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <details class="mt-3">
+          <summary class="cursor-pointer text-muted underline">Cancel this interview</summary>
+          <form method="post" action="/interviews/{{ i.id }}/cancel" class="mt-2 flex flex-col gap-2">
+            <input name="reason" required maxlength="1000" class="input" placeholder="Why? e.g. Candidate asked to move it">
+            <button type="submit" class="btn-secondary self-start">Cancel interview</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="mt-2 text-muted">No interviews yet.</p>
+  {% endfor %}
+
+  {% if c.can_schedule %}
+    <a href="/applications/{{ application.id }}/interviews/new" class="btn-primary mt-4">Set up Interview {{ c.next_round }}</a>
+  {% elif c.blocked_reason %}
+    <p class="mt-3 text-xs text-muted">{{ c.blocked_reason }}</p>
+  {% endif %}
+</section>

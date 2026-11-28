@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -11,6 +12,9 @@ from models.enums import InterviewRecommendation, InterviewStatus
 if TYPE_CHECKING:
     from models.candidate import Application
     from models.user import User
+
+def _new_token() -> str:
+    return secrets.token_urlsafe(16)
 
 
 class Interview(TimestampMixin, Base):
@@ -44,6 +48,12 @@ class Interview(TimestampMixin, Base):
     meeting_link: Mapped[Optional[str]] = mapped_column(String(500))
     calendar_event_id: Mapped[Optional[str]] = mapped_column(String(255))
     reschedule_count: Mapped[int] = mapped_column(default=0)
+    # Added in Phase 6
+    duration_minutes: Mapped[int] = mapped_column(default=30, server_default="30")
+    offered_slots: Mapped[Optional[Any]] = mapped_column(JSONB)  # slot start times (UTC, ISO text)
+    booking_token: Mapped[Optional[str]] = mapped_column(String(40), unique=True, default=_new_token)
+    instructions: Mapped[Optional[str]] = mapped_column(Text)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
 
     application: Mapped["Application"] = relationship()
     participants: Mapped[list["InterviewParticipant"]] = relationship(
