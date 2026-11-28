@@ -7,6 +7,14 @@
     but past applications keep their answers, so reports stay accurate.
   </p>
 
+  <a href="/settings/calendar" class="card mt-7 flex items-center justify-between gap-4 p-5 hover:border-ink">
+    <div>
+      <div class="font-medium">Google Calendar</div>
+      <div class="text-sm text-muted">Interviews on the info@ calendar with Meet links and candidate invites</div>
+    </div>
+    <span aria-hidden="true">→</span>
+  </a>
+
   <div class="mt-7 grid gap-6 lg:grid-cols-2">
     {% for item in lists %}
       {% include "settings/_lookup_card.html" %}

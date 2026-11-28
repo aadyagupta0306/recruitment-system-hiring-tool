@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Google Calendar · BEING. Recruitment{% endblock %}
+{% block content %}
+  {% set hd = user.is_hiring_director %}
+  <a href="/settings" class="text-sm text-muted hover:text-ink">← Settings</a>
+  <h1 class="mt-3 font-display text-3xl font-semibold tracking-tight md:text-4xl">Google Calendar</h1>
+  <p class="mt-1.5 max-w-2xl text-sm text-muted">
+    When an interview time is set, or a candidate picks a slot, the RMS adds it to the info@ calendar with a
+    Google Meet link and sends the candidate a calendar invite. Changes and cancellations update the same event.
+  </p>
+
+  {% if message %}
+    <p class="mt-6 max-w-2xl rounded-lg px-4 py-3 text-sm {% if message.kind == 'error' %}bg-bad-soft text-bad{% else %}bg-ok-soft text-ok{% endif %}">{{ message.text }}</p>
+  {% endif %}
+
+  <section class="card mt-6 max-w-2xl p-6 text-sm">
+    {% if conn %}
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="badge bg-ok-soft text-ok">Connected</span>
+        <span class="font-medium">{{ conn.account_email }}</span>
+      </div>
+      <p class="mt-2 text-muted">
+        Connected{% if conn.connected_by %} by {{ conn.connected_by.full_name }}{% endif %} on {{ conn.connected_at | ist_date }}
+      </p>
+      {% if conn.last_error %}
+        <div class="mt-4 rounded-lg bg-bad-soft px-4 py-3 text-bad">
+          <div class="font-medium">Last problem · {{ conn.last_error_at | ist_date("%d %b, %I:%M %p") }}</div>
+          <div class="mt-1">{{ conn.last_error }}</div>
+        </div>
+      {% endif %}
+      <div class="mt-5 flex flex-wrap gap-2">
+        <form method="post" action="/settings/calendar/test"><button type="submit" class="btn-secondary">Check the connection</button></form>
+        {% if hd %}
+          <form method="post" action="/settings/calendar/disconnect"><button type="submit" class="btn-secondary">Disconnect</button></form>
+        {% endif %}
+      </div>
+    {% else %}
+      <p>Not connected. Interviews still work: you add the meeting link yourself, and candidates get the RMS email once sending starts in Phase 7.</p>
+      {% if hd %}
+        <a href="/settings/calendar/connect" class="btn-primary mt-4">Connect Google Calendar</a>
+        <p class="mt-2 text-xs text-muted">Sign in as info@beingcompany.in when Google asks, and allow access to calendar events.</p>
+      {% else %}
+        <p class="mt-3 text-muted">Only the Hiring Director can connect it.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

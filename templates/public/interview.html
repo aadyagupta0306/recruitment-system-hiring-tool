@@ -49,7 +49,11 @@
             <p class="mt-1 text-muted">We will share the meeting link before the interview.</p>
           {% endif %}
         </div>
-        <a href="{{ calendar }}" target="_blank" rel="noopener noreferrer" class="btn-secondary self-start">Add to Google Calendar</a>
+        {% if i.calendar_event_id %}
+          <p class="text-muted">A calendar invite with these details has been sent to your email.</p>
+        {% else %}
+          <a href="{{ calendar }}" target="_blank" rel="noopener noreferrer" class="btn-secondary self-start">Add to Google Calendar</a>
+        {% endif %}
       </section>
 
     {% elif state == "done" %}

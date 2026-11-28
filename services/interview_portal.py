@@ -86,7 +86,7 @@ def book_slot(db: Session, interview: Interview, slot_value: str, *, base_url: s
     interview.scheduled_start = chosen
     interview.scheduled_end = chosen + timedelta(minutes=interview.duration_minutes)
     interview.reschedule_note = None
-    interview_service.queue_scheduled_email(db, interview, base_url, actor=None, now=now)
+    interview_service.announce_time(db, interview, base_url=base_url, actor=None, now=now)
     interview_service.schedule_reminders(db, interview, now)
     name = interview.application.candidate.full_name
     _tell_team(db, interview, kind="interview_booked", title=f"Interview booked: {name}",

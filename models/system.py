@@ -52,3 +52,18 @@ class AuditLog(Base):
     )
 
     actor: Mapped[Optional["User"]] = relationship()
+
+class Integration(TimestampMixin, Base):
+    """A connected outside account, e.g. the info@ Google Calendar. Secrets are stored encrypted."""
+    __tablename__ = "integrations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50), unique=True)  # e.g. "google_calendar"
+    account_email: Mapped[Optional[str]] = mapped_column(String(255))
+    secret: Mapped[Optional[str]] = mapped_column(Text)  # encrypted, never shown
+    connected_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    connected_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[Optional[str]] = mapped_column(Text)
+    last_error_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    connected_by: Mapped[Optional["User"]] = relationship()

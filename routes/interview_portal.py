@@ -13,7 +13,7 @@ router = APIRouter()
 PRIVATE = {"X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer",
            "Cache-Control": "private, no-store"}
 DONE = {
-    "booked": "Your interview is booked. See you then!",
+    "booked": "Your interview is booked! The meeting details have been sent to your email.",
     "asked": "Thanks, your request was sent. The team will get back to you with new times.",
 }
 

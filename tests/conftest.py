@@ -64,3 +64,11 @@ def memory_storage():
     storage.set_store(store)
     yield store
     storage.set_store(None)
+
+@pytest.fixture(autouse=True)
+def no_real_calendar():
+    """Every test runs as if the calendar is not connected, unless it swaps in a fake."""
+    from services import google_calendar as calendar_service
+    calendar_service.set_override(None)
+    yield
+    calendar_service.clear_override()
