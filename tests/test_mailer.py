@@ -1,4 +1,6 @@
 import base64
+from tests.test_applications import submit
+from tests.test_apply import live_round
 
 import pytest
 from sqlalchemy import select
@@ -96,10 +98,13 @@ def test_the_built_email(db_session):
 
 
 def test_the_email_pages(signed_in_client, db_session):
-    client, _ = signed_in_client
-    _, email = queued_email(db_session)
+    client, founder = signed_in_client
+    hiring_round, version = live_round(db_session, founder=founder)
+    application = submit(db_session, hiring_round, version).application
+    email = db_session.scalar(select(EmailMessage).where(EmailMessage.application_id == application.id,
+                                                         EmailMessage.template_key == "application_received"))
     for key, _ in mailer.TABS:
         assert client.get(f"/emails?tab={key}").status_code == 200
     page = client.get(f"/emails/{email.id}")
     assert page.status_code == 200
-    assert email.subject[:20] in page.text.replace("&#39;", "'")
+    assert email.to_email in page.text
