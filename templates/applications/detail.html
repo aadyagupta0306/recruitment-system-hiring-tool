@@ -364,7 +364,8 @@
         cancelled. Use this when someone asks to be removed. It can't be undone.
       </p>
       <form method="post" action="/applications/{{ application.id }}/delete-candidate"
-            class="mt-4 flex flex-wrap items-center gap-3">
+            class="mt-4 flex flex-wrap items-center gap-3"
+            onsubmit="const b = this.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Deleting…';">
         <label>Type <strong>DELETE</strong> to confirm
           <input name="confirm" required autocomplete="off" class="ml-2 w-32 rounded-md border px-2 py-1"></label>
         <button type="submit" class="rounded-lg bg-bad px-4 py-2 font-medium text-white">Delete forever</button>

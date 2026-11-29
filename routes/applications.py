@@ -52,8 +52,9 @@ def _group_label(application: Application) -> str:
 def application_page(application_id: int, request: Request,
                      db: Session = Depends(get_db), user: User = Depends(current_user)):
     application = db.get(Application, application_id)
-    if application is None:
-        raise HTTPException(status_code=404, detail="Application not found")
+    if application is None:  # e.g. the button was clicked twice
+        flash(request, "That candidate has already been deleted.", "success")
+        return RedirectResponse("/candidates", status_code=303)
 
     answers = {a.question_id: a.value for a in application.answers}
     rows, cv, portfolio = [], None, None
