@@ -20,7 +20,7 @@ from models import User
 from routes import (
     applications, auth, briefs, calendar_settings, candidates, contracts,
     emails, files, forms, interview_portal, interviews, notifications,
-    offers, pipeline, public, roles, rounds, settings, task_portal, tasks, email_settings
+    offers, pipeline, public, roles, rounds, settings, task_portal, tasks, email_settings, approvals
 )
 
 from routes.deps import LoginRequired, PersonRequired, current_user
@@ -77,6 +77,7 @@ app.include_router(offers.router)
 app.include_router(contracts.router)
 app.include_router(emails.router)
 app.include_router(email_settings.router)
+app.include_router(approvals.router)
 
 
 # Not signed in -> login page. Signed in but no person picked -> "Who's working?"

@@ -1,6 +1,6 @@
 from itertools import groupby
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -9,7 +9,7 @@ from starlette.datastructures import UploadFile
 from database.connection import get_db
 from models import JobRole, TaskBrief, User
 from models.enums import RecordStatus, TaskBriefStatus
-from routes.deps import current_user
+from routes.deps import current_user, flash
 from services import briefs
 from services.storage import StorageError
 from templating import templates
@@ -177,8 +177,8 @@ async def send_back(brief_id: int, request: Request, db: Session = Depends(get_d
 
 
 @router.post("/{brief_id}/{action}")
-def brief_action(brief_id: int, action: str, request: Request, db: Session = Depends(get_db),
-                 user: User = Depends(current_user)):
+def brief_action(brief_id: int, action: str, request: Request, back: str = Form(""),
+                 db: Session = Depends(get_db), user: User = Depends(current_user)):
     if action not in ACTIONS:
         raise HTTPException(status_code=404, detail="Unknown action")
     handler, done = ACTIONS[action]
@@ -188,4 +188,7 @@ def brief_action(brief_id: int, action: str, request: Request, db: Session = Dep
     except briefs.BriefError as exc:
         return _detail_page(request, user, brief, error=str(exc), status_code=400)
     db.commit()
+    if back == "/approvals?tab=briefs":  # only ever our own page
+        flash(request, DONE_MESSAGES[done])
+        return RedirectResponse(back, status_code=303)
     return RedirectResponse(f"/briefs/{brief.id}?done={done}", status_code=303)

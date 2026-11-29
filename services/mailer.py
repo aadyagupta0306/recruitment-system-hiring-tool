@@ -1,5 +1,6 @@
 """Sending queued emails from info@ through Gmail, with retries and a master on/off switch."""
 import base64
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from email.message import EmailMessage as MimeMessage
@@ -204,7 +205,39 @@ def cancel(db: Session, email: EmailMessage, actor: User) -> None:
     record(db, actor=actor, action="email.cancelled", entity_type="email_message", entity_id=email.id)
     db.flush()
 
+def approve(db: Session, emails: list[EmailMessage], actor: User, now: datetime | None = None) -> int:
+    """Approve held emails so the runner sends them. Several at once share a batch id. Returns how many."""
+    _require_director(actor)
+    now = now or now_utc()
+    waiting = [e for e in emails if e.status in (EmailStatus.AWAITING_APPROVAL, EmailStatus.DRAFT)]
+    batch = uuid.uuid4().hex if len(waiting) > 1 else None
+    for email in waiting:
+        email.status = EmailStatus.APPROVED
+        email.requires_approval = True
+        email.approved_by_id = actor.id
+        email.approved_at = now
+        email.batch_id = batch
+    if waiting:
+        record(db, actor=actor, action="email.approved", entity_type="email_message",
+               entity_id=waiting[0].id if len(waiting) == 1 else None, note=f"{len(waiting)} email(s)")
+    db.flush()
+    return len(waiting)
 
+
+def update_text(db: Session, email: EmailMessage, actor: User, subject: str, body: str) -> None:
+    """Change the wording of a held email before approving it."""
+    _require_director(actor)
+    if email.status not in (EmailStatus.AWAITING_APPROVAL, EmailStatus.DRAFT):
+        raise MailError("Only an email waiting for approval can be edited.")
+    subject, body = " ".join((subject or "").split()), (body or "").strip()
+    if not subject or len(subject) > 300:
+        raise MailError("The subject must be between 1 and 300 characters.")
+    if not body or len(body) > 20000:
+        raise MailError("The email can't be empty (and must be under 20,000 characters).")
+    email.subject, email.body = subject, body
+    record(db, actor=actor, action="email.edited", entity_type="email_message", entity_id=email.id)
+    db.flush()
+    
 # ---------- Lists ----------
 
 def list_emails(db: Session, tab: str, limit: int = 200) -> list[EmailMessage]:

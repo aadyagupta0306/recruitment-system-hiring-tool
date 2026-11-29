@@ -118,16 +118,17 @@ async def save_offer(offer_id: int, request: Request, db: Session = Depends(get_
 # ---------- Everything else (approve, send, accept…) ----------
 
 @router.post("/offers/{offer_id}/{action}")
-def offer_action(offer_id: int, action: str, request: Request, note: str = Form(""),
+def offer_action(offer_id: int, action: str, request: Request, note: str = Form(""), back: str = Form(""),
                  db: Session = Depends(get_db), user: User = Depends(current_user)):
     if action not in DONE:
         raise HTTPException(status_code=404, detail="Unknown action")
     offer = _get_offer(db, offer_id)
+    to_approvals = back == "/approvals?tab=offers"  # only ever our own page
     try:
         _run(action, db, offer, user, note)
     except OfferError as exc:
         flash(request, str(exc), "error")
-        return _back(offer.application_id)
+        return RedirectResponse(back, status_code=303) if to_approvals else _back(offer.application_id)
     db.commit()
     flash(request, DONE[action])
-    return _back(offer.application_id)
+    return RedirectResponse(back, status_code=303) if to_approvals else _back(offer.application_id)

@@ -88,7 +88,7 @@ def decide_extension(assignment_id: int, decision: str, request: Request, back: 
         raise HTTPException(status_code=404, detail="Not found")
 
     def go_back():
-        if back == "/tasks?tab=extensions":  # only ever our own list page
+        if back in ("/tasks?tab=extensions", "/approvals?tab=extensions"):  # only ever our own pages
             return RedirectResponse(back, status_code=303)
         return _back(assignment.application_id)
 

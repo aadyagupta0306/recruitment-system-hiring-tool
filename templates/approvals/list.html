@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Approvals · BEING. Recruitment{% endblock %}
+{% block content %}
+  {% set hd = user.is_hiring_director %}
+  <header>
+    <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Approvals</h1>
+    <p class="mt-1.5 text-sm text-muted">Everything waiting for the Hiring Director.</p>
+  </header>
+
+  {% if message %}
+    <p class="mt-6 rounded-lg px-4 py-3 text-sm {% if message.kind == 'error' %}bg-bad-soft text-bad{% else %}bg-ok-soft text-ok{% endif %}">{{ message.text }}</p>
+  {% endif %}
+  {% if not hd %}
+    <p class="mt-6 rounded-lg bg-canvas px-4 py-3 text-sm text-muted">You can see what's waiting. Only the Hiring Director can approve.</p>
+  {% endif %}
+
+  <nav aria-label="Approval lists" class="mt-6 flex flex-wrap gap-2">
+    {% for key, label in tabs %}
+      <a href="/approvals?tab={{ key }}" {% if tab == key %}aria-current="page"{% endif %}
+         class="rounded-full border px-3.5 py-1.5 text-sm {{ 'border-ink bg-ink text-paper' if tab == key else 'border-line text-muted hover:border-ink hover:text-ink' }}">
+        {{ label }} <span class="ml-1 font-semibold">{{ counts[key] }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  <section class="card mt-4">
+    {% if not items %}
+      <p class="px-6 py-14 text-center text-sm text-muted">Nothing waiting here. 🎉</p>
+
+    {# ---------- Emails ---------- #}
+    {% elif tab == "emails" %}
+      <form method="post" action="/approvals/emails/approve">
+        <ul class="divide-y divide-line">
+          {% for e in items %}
+            <li class="flex items-center gap-3 px-6 py-4">
+              {% if hd %}<input type="checkbox" name="email_ids" value="{{ e.id }}" class="size-4 accent-ink" aria-label="Choose this email">{% endif %}
+              <a href="/approvals/emails/{{ e.id }}" class="min-w-0 flex-1 hover:underline">
+                <div class="truncate font-medium">{{ e.subject }}</div>
+                <div class="truncate text-xs text-muted">
+                  To {{ e.to_email }}{% if e.application %} · {{ e.application.candidate.full_name }} · {{ e.application.hiring_round.job_role.title }}{% endif %}
+                </div>
+              </a>
+              <a href="/approvals/emails/{{ e.id }}" class="btn-secondary shrink-0">Read / edit</a>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if hd %}
+          <div class="flex flex-wrap gap-2 border-t border-line px-6 py-4">
+            <button type="submit" class="btn-primary">Approve selected</button>
+            <button type="submit" name="all" value="1" class="btn-secondary">Approve all {{ items | length }}</button>
+          </div>
+        {% endif %}
+      </form>
+
+    {# ---------- Offers ---------- #}
+    {% elif tab == "offers" %}
+      <ul class="divide-y divide-line">
+        {% for o in items %}
+          <li class="flex flex-wrap items-center gap-3 px-6 py-4">
+            <a href="/applications/{{ o.application_id }}#offer" class="min-w-0 flex-1 hover:underline">
+              <div class="font-medium">{{ o.application.candidate.full_name }}</div>
+              <div class="truncate text-xs text-muted">
+                {{ o.application.hiring_round.job_role.title }} · {{ o.compensation }} · starts {{ o.start_date.strftime("%d %b %Y") if o.start_date else "—" }}
+                {% if o.contract_file_id %} · contract attached{% endif %}
+              </div>
+            </a>
+            <a href="/applications/{{ o.application_id }}#offer" class="btn-secondary">Open</a>
+            {% if hd %}
+              <form method="post" action="/offers/{{ o.id }}/approve">
+                <input type="hidden" name="back" value="/approvals?tab=offers">
+                <button type="submit" class="btn-primary">Approve</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+
+    {# ---------- Task briefs ---------- #}
+    {% elif tab == "briefs" %}
+      <ul class="divide-y divide-line">
+        {% for b in items %}
+          <li class="flex flex-wrap items-center gap-3 px-6 py-4">
+            <a href="/briefs/{{ b.id }}" class="min-w-0 flex-1 hover:underline">
+              <div class="font-medium">{{ b.title }}</div>
+              <div class="truncate text-xs text-muted">{{ b.job_role.title }}{% if b.created_by %} · by {{ b.created_by.full_name }}{% endif %}</div>
+            </a>
+            <a href="/briefs/{{ b.id }}" class="btn-secondary">Open</a>
+            {% if hd %}
+              <form method="post" action="/briefs/{{ b.id }}/approve">
+                <input type="hidden" name="back" value="/approvals?tab=briefs">
+                <button type="submit" class="btn-primary">Approve</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+
+    {# ---------- Extension requests ---------- #}
+    {% else %}
+      <ul class="divide-y divide-line">
+        {% for t in items %}
+          <li class="flex flex-wrap items-center gap-3 px-6 py-4">
+            <a href="/applications/{{ t.application_id }}#trial-task" class="min-w-0 flex-1 hover:underline">
+              <div class="font-medium">{{ t.application.candidate.full_name }}</div>
+              <div class="text-xs text-muted">Wants until {{ t.extension.requested_deadline | ist_date("%d %b, %I:%M %p") }}</div>
+              {% if t.extension.reason %}<div class="mt-1 text-sm">“{{ t.extension.reason }}”</div>{% endif %}
+            </a>
+            {% if hd %}
+              <form method="post" action="/tasks/{{ t.id }}/extension/approve">
+                <input type="hidden" name="back" value="/approvals?tab=extensions">
+                <button type="submit" class="btn-primary">Approve</button>
+              </form>
+              <form method="post" action="/tasks/{{ t.id }}/extension/decline">
+                <input type="hidden" name="back" value="/approvals?tab=extensions">
+                <button type="submit" class="btn-secondary">Decline</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+{% endblock %}

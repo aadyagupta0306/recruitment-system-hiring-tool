@@ -36,7 +36,7 @@
           ("/candidates", "Candidates", "candidates"),
           ("/tasks", "Trial tasks", "tasks"),
           ("/interviews", "Interviews", "interviews"),
-          ("#", "Approvals", "approvals"),
+          ("/approvals", "Approvals", "approvals"),
           ("/emails", "Emails", "emails"),
           ("#", "Reports", "reports"),
           ("/settings", "Settings", "settings"),
@@ -48,6 +48,9 @@
               {{ label }}
               {% if key == "notifications" %}
                 <span hx-get="/notifications/count" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
+              {% endif %}
+              {% if key == "approvals" %}
+                <span hx-get="/approvals/count" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
               {% endif %}
             </a>
           {% endfor %}
