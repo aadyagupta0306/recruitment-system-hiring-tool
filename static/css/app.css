@@ -1173,6 +1173,12 @@
   .group-data-\[choice\=rejected\]\:block:is(:where(.group)[data-choice="rejected"] *) {
     display: block;
   }
+  .group-data-\[choice\=rejected\]\:flex:is(:where(.group)[data-choice="rejected"] *) {
+    display: flex;
+  }
+  .group-data-\[choice\=talent_pool\]\:flex:is(:where(.group)[data-choice="talent pool"] *) {
+    display: flex;
+  }
   .group-data-\[type\=checkboxes\]\:block:is(:where(.group)[data-type="checkboxes"] *) {
     display: block;
   }

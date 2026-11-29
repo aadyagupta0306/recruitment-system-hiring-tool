@@ -16,6 +16,7 @@ from services import candidates as candidate_service
 from services import google_calendar as calendar_service
 from services import pipeline
 from services import tasks as task_service
+from services import alerts
 from services.audit import record
 from services import outbox
 from services.clock import IST, now_utc
@@ -480,18 +481,12 @@ def sync_calendar(
     return True
 
 
-def announce_time(
-    db: Session,
-    interview: Interview,
-    *,
-    base_url: str,
-    actor: User | None,
-    now: datetime,
-) -> None:
-    """A time is set: put it on the calendar (Google emails the candidate), or queue our own email."""
+def announce_time(db: Session, interview: Interview, *, base_url: str, actor: User | None,
+                  now: datetime) -> None:
+    """A time is set: calendar invite (or our own email) to the candidate, and an alert email to info@."""
     if not sync_calendar(db, interview, base_url=base_url) or not interview.calendar_event_id:
         queue_scheduled_email(db, interview, base_url, actor, now)
-
+    alerts.interview_set(db, interview)
 
 # ---------- Actions ----------
 

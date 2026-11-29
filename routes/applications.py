@@ -13,6 +13,7 @@ from services import outcomes as outcome_service
 from services import candidates as candidate_service
 from services import tasks as task_service
 from services.outcomes import OutcomeError
+from services import decision_emails
 from services import interviews as interview_service
 from services import offers as offer_service
 from services import contracts as contract_service
@@ -98,6 +99,7 @@ def application_page(application_id: int, request: Request,
 @router.post("/applications/{application_id}/outcome")
 def change_outcome(application_id: int, request: Request,
                    outcome: str = Form(""), reason_id: str = Form(""), note: str = Form(""),
+                   send_email: str = Form(""),
                    db: Session = Depends(get_db), user: User = Depends(current_user)):
     application = db.get(Application, application_id)
     if application is None:
@@ -122,9 +124,12 @@ def change_outcome(application_id: int, request: Request,
         return RedirectResponse(here, status_code=303)
     if note.strip():  # a decision note becomes the application's note
         application_service.set_note(db, application, note, user)
+    emailed = send_email == "on" and decision_emails.queue_decision(db, application, new_outcome, user) is not None
     db.commit()
 
     done = outcome_service.DONE_MESSAGES[new_outcome].format(name=name)
+    if emailed:
+        done += " The email is waiting in Approvals."
     leaves_group = new_outcome not in (ApplicationOutcome.ON_HOLD, ApplicationOutcome.ACTIVE)
     following = (next_id or prev_id) if leaves_group else None
     if following:

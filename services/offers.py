@@ -14,6 +14,7 @@ from models.enums import (ApplicationOutcome, ContractStatus, EmailStatus, Inter
 from services import applications as application_service
 from services import pipeline
 from services import tasks as task_service
+from services import alerts
 from services.audit import record
 from services.clock import IST, now_utc
 from services.email_templates import TemplateError, render
@@ -354,6 +355,8 @@ def respond(db: Session, offer: Offer, actor: User, *, accepted: bool, note: str
                             notes="Sent with the offer email" if sent_with_offer else None))
         _tell(db, _everyone(db), actor=actor, kind="hired", application=application,
               title=f"Hired: {name} 🎉", body=f"{_role(application)} · starts {offer.start_date:%d %b %Y}")
+        db.flush()  # so the new contract record is there for the alert
+        alerts.hired(db, offer)
     else:
         offer.status = S.DECLINED
         if note:

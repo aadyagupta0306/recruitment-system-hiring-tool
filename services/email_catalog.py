@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from models import EmailTemplate, JobRole, User
-from services import applications, interviews, jobs, offers, task_portal, tasks
+from services import applications, decision_emails, interviews, jobs, offers, task_portal, tasks
 from services.audit import record
 
 
@@ -94,6 +94,10 @@ KINDS = [
     EmailKind("offer_letter", "Offer letter", "When an approved offer is sent (Ishaan already approved it)",
               offers.DEFAULT_SUBJECT, offers.DEFAULT_BODY,
               _uses("compensation", "start_date", "terms", "response_deadline", "contract_line")),
+    EmailKind("rejection", "Rejection", "When you reject someone and leave 'Send them an email' ticked",
+              decision_emails.REJECTION_SUBJECT, decision_emails.REJECTION_BODY, _uses(), needs_approval=True),
+    EmailKind("talent_pool", "Talent pool", "When you move someone to the talent pool and leave 'Send them an email' ticked",
+              decision_emails.TALENT_POOL_SUBJECT, decision_emails.TALENT_POOL_BODY, _uses(), needs_approval=True),
 ]
 KIND_BY_KEY = {k.key: k for k in KINDS}
 
