@@ -67,3 +67,12 @@ class Integration(TimestampMixin, Base):
     last_error_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     connected_by: Mapped[Optional["User"]] = relationship()
+
+class AppSetting(TimestampMixin, Base):
+    """Small app-wide switches, e.g. whether email sending is on."""
+    __tablename__ = "app_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(80), unique=True)
+    value: Mapped[Optional[Any]] = mapped_column(JSONB)
+    updated_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))

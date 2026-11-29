@@ -597,6 +597,9 @@
   .min-w-48 {
     min-width: calc(var(--spacing) * 48);
   }
+  .min-w-64 {
+    min-width: calc(var(--spacing) * 64);
+  }
   .min-w-160 {
     min-width: calc(var(--spacing) * 160);
   }
@@ -1071,6 +1074,9 @@
   .whitespace-pre-line {
     white-space: pre-line;
   }
+  .whitespace-pre-wrap {
+    white-space: pre-wrap;
+  }
   .text-bad {
     color: var(--color-bad);
   }
@@ -1322,6 +1328,10 @@
     }
     .md\:py-12 {
       padding-block: calc(var(--spacing) * 12);
+    }
+    .md\:text-3xl {
+      font-size: var(--text-3xl);
+      line-height: var(--tw-leading, var(--text-3xl--line-height));
     }
     .md\:text-4xl {
       font-size: var(--text-4xl);

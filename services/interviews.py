@@ -418,10 +418,7 @@ def _event_text(interview: Interview, base_url: str = "") -> tuple[str, str]:
 
     summary = f"{interview.title} · {application.candidate.full_name} · {role}"
 
-    panel = ", ".join(
-        p.user.full_name
-        for p in interview.participants
-    )
+    panel = ", ".join(p.user.full_name for p in interview.participants if p.user)
 
     lines = [f"Interview with BEING. for the {role} role."]
 
@@ -585,6 +582,7 @@ def schedule(
                 user_id=user_id,
             )
         )
+    db.flush()  # save the panel now, so their names can go on the calendar event
 
     stage = _interview_stage(application, number)
 

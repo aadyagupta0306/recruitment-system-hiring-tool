@@ -56,11 +56,11 @@
       <span class="font-display text-4xl font-semibold tracking-tight">{{ d.contracts_to_finish }}</span>
       <span class="text-sm text-muted">Hired, contract not signed yet</span>
     </a>
-    <div class="card flex flex-col gap-1.5 p-5">
+    <a href="/emails" class="card flex flex-col gap-1.5 p-5 hover:border-ink">
       <span class="text-sm text-muted">Emails queued</span>
       <span class="font-display text-4xl font-semibold tracking-tight">{{ d.emails_queued }}</span>
-      <span class="text-sm text-muted">Sending starts in Phase 7</span>
-    </div>
+      <span class="text-sm text-muted">Waiting to be sent</span>
+    </a>
   </section>
 
   {% if d.closing_soon %}

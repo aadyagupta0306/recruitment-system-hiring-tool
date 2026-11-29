@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Email · BEING. Recruitment{% endblock %}
+{% block content %}
+  {% set labels = {"draft": ("Draft", "bg-canvas text-muted"), "awaiting_approval": ("Waiting for approval", "bg-warn-soft text-warn"),
+                   "approved": ("Queued", "bg-info-soft text-info"), "sent": ("Sent", "bg-ok-soft text-ok"),
+                   "failed": ("Failed", "bg-bad-soft text-bad"), "cancelled": ("Cancelled", "bg-canvas text-muted")} %}
+  {% set s = email.status.value %}
+  <a href="/emails" class="text-sm text-muted hover:text-ink">← Emails</a>
+  <div class="mt-3 flex flex-wrap items-center gap-3">
+    <h1 class="font-display text-2xl font-semibold tracking-tight md:text-3xl">{{ email.subject }}</h1>
+    <span class="badge {{ labels[s][1] }}">{{ labels[s][0] }}</span>
+  </div>
+
+  {% if message %}
+    <p class="mt-6 rounded-lg px-4 py-3 text-sm {% if message.kind == 'error' %}bg-bad-soft text-bad{% else %}bg-ok-soft text-ok{% endif %}">{{ message.text }}</p>
+  {% endif %}
+
+  <div class="mt-6 grid items-start gap-6 lg:grid-cols-3">
+    <section class="card p-6 lg:col-span-2">
+      <div class="text-sm text-muted">To {{ email.to_email }}</div>
+      <pre class="mt-4 font-sans text-sm leading-relaxed whitespace-pre-wrap">{{ email.body }}</pre>
+    </section>
+
+    <aside class="card p-6 text-sm">
+      <dl class="flex flex-col gap-3">
+        <div><dt class="text-muted">Type</dt><dd class="mt-0.5">{{ email.template_key or "—" }}</dd></div>
+        <div><dt class="text-muted">Queued</dt><dd class="mt-0.5">{{ email.created_at | ist_date("%d %b %Y, %I:%M %p") }}</dd></div>
+        {% if email.sent_at %}<div><dt class="text-muted">Sent</dt><dd class="mt-0.5">{{ email.sent_at | ist_date("%d %b %Y, %I:%M %p") }}</dd></div>{% endif %}
+        <div><dt class="text-muted">Attempts</dt><dd class="mt-0.5">{{ email.attempt_count }}</dd></div>
+        {% if email.last_error %}<div><dt class="text-muted">Last problem</dt><dd class="mt-0.5 text-bad">{{ email.last_error }}</dd></div>{% endif %}
+        {% if email.application %}
+          <div><dt class="text-muted">Applicant</dt><dd class="mt-0.5"><a href="/applications/{{ email.application_id }}" class="underline">{{ email.application.candidate.full_name }}</a></dd></div>
+        {% endif %}
+      </dl>
+      <div class="mt-5 flex flex-wrap gap-2">
+        {% if s == "failed" %}
+          <form method="post" action="/emails/{{ email.id }}/retry"><button type="submit" class="btn-primary">Retry</button></form>
+        {% endif %}
+        {% if s in ("approved", "awaiting_approval", "draft") %}
+          <form method="post" action="/emails/{{ email.id }}/cancel"><button type="submit" class="btn-secondary">Cancel this email</button></form>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+{% endblock %}

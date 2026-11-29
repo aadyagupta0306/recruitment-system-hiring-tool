@@ -26,7 +26,9 @@ REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events"
-SCOPES = f"openid email {CALENDAR_SCOPE}"
+GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send"
+GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+SCOPES = f"openid email {CALENDAR_SCOPE} {GMAIL_SCOPE}"
 
 
 class CalendarError(Exception):
@@ -90,6 +92,8 @@ def finish_connect(db: Session, *, code: str, redirect_uri: str, actor: User) ->
         raise CalendarError("Google did not give a long-lived key. Please try connecting again.")
     if CALENDAR_SCOPE not in tokens.get("scope", ""):
         raise CalendarError("Calendar access was not allowed. Try again and tick the box for calendar events.")
+    if GMAIL_SCOPE not in tokens.get("scope", ""):
+        raise CalendarError("Sending email was not allowed. Try again and tick the box for sending email.")
     try:
         info = httpx.get(USERINFO_URL, headers={"Authorization": f"Bearer {tokens['access_token']}"}, timeout=20).json()
     except httpx.HTTPError as exc:
@@ -187,6 +191,10 @@ class GoogleCalendar:
 
     def delete_event(self, event_id: str) -> None:
         self._call("DELETE", f"{EVENTS_URL}/{event_id}", params={"sendUpdates": "all"}, missing_ok=True)
+        
+    def send_raw(self, raw: str) -> str:
+        """Send one email (already built as base64 text) from the connected account. Returns Gmail's message id."""
+        return self._call("POST", GMAIL_SEND_URL, json={"raw": raw}).get("id", "")
 
 
 # ---------- Which calendar to use (tests swap in a fake) ----------
