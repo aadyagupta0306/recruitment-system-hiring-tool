@@ -11,6 +11,7 @@ from services import storage
 from services import tasks as task_service
 from services.audit import record
 from services.clock import now_utc
+from services import outbox
 from services.email_templates import TemplateError, render
 from services.pipeline import ON_BOARD
 
@@ -124,20 +125,12 @@ def _people_to_tell(db: Session, assignment: TaskAssignment) -> list[User]:
 
 def _queue_receipt(db: Session, assignment: TaskAssignment) -> None:
     application = assignment.application
-    candidate, role = application.candidate, application.hiring_round.job_role
-    values = {"candidate_name": candidate.full_name.split()[0], "role_title": role.title,
+    values = {"candidate_name": application.candidate.full_name.split()[0],
+              "role_title": application.hiring_round.job_role.title,
               "task_title": (assignment.brief_snapshot or {}).get("title", "trial task"), "company_name": "BEING."}
-    template = task_service._template(db, RECEIVED_KEY, role.id)
-    try:
-        subject = render(template.subject if template else DEFAULT_RECEIVED_SUBJECT, values)
-        body = render(template.body if template else DEFAULT_RECEIVED_BODY, values)
-    except TemplateError:
-        template = None
-        subject, body = render(DEFAULT_RECEIVED_SUBJECT, values), render(DEFAULT_RECEIVED_BODY, values)
-    db.add(EmailMessage(application=application, template=template, template_key=RECEIVED_KEY,
-                        to_email=candidate.email, subject=subject, body=body,
-                        status=EmailStatus.APPROVED, requires_approval=False,
-                        idempotency_key=f"{RECEIVED_KEY}:assignment:{assignment.id}"))
+    outbox.queue(db, application=application, key=RECEIVED_KEY, subject=DEFAULT_RECEIVED_SUBJECT,
+                 body=DEFAULT_RECEIVED_BODY, values=values,
+                 idempotency_key=f"{RECEIVED_KEY}:assignment:{assignment.id}")
 
 
 def submit_work(db: Session, assignment: TaskAssignment, *, uploads: list, links_text: str,

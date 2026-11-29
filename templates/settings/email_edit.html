@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ kind.name }} · Email templates{% endblock %}
+{% block content %}
+  {% set hd = user.is_hiring_director %}
+  <a href="/settings/emails" class="text-sm text-muted hover:text-ink">← Email templates</a>
+  <h1 class="mt-3 font-display text-3xl font-semibold tracking-tight md:text-4xl">{{ kind.name }}</h1>
+  <p class="mt-1.5 text-sm text-muted">Sent: {{ kind.when }}</p>
+
+  {% if message %}
+    <p class="mt-6 rounded-lg px-4 py-3 text-sm {% if message.kind == 'error' %}bg-bad-soft text-bad{% else %}bg-ok-soft text-ok{% endif %}">{{ message.text }}</p>
+  {% endif %}
+  {% for key in ("form", "placeholders") %}
+    {% if errors.get(key) %}<p class="mt-4 rounded-lg bg-bad-soft px-4 py-3 text-sm text-bad">{{ errors[key] }}</p>{% endif %}
+  {% endfor %}
+
+  <div class="mt-6 max-w-3xl rounded-xl bg-canvas px-5 py-4 text-sm">
+    <span class="font-medium">How it works:</span> write the email like a normal email. Where you want their details,
+    click a button under the box. It adds something like <span class="font-medium">[First name]</span>, and the real
+    details are filled in when the email is sent. The preview on the right shows exactly how it will look.
+  </div>
+
+  <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
+    <form method="post" action="/settings/emails/{{ kind.key }}" class="card flex flex-col gap-4 p-6"
+          hx-post="/settings/emails/{{ kind.key }}/preview" hx-trigger="load, input delay:400ms" hx-target="#preview">
+      <div>
+        <label for="subject" class="label">Subject line</label>
+        <input id="subject" name="subject" maxlength="300" value="{{ values.subject }}" class="input mt-1.5" data-editable {% if not hd %}readonly{% endif %}>
+        {% if errors.get("subject") %}<p class="mt-1.5 text-sm text-bad">{{ errors["subject"] }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="body" class="label">Email</label>
+        <textarea id="body" name="body" rows="14" maxlength="10000" class="input mt-1.5 text-sm leading-relaxed" data-editable {% if not hd %}readonly{% endif %}>{{ values.body }}</textarea>
+        {% if errors.get("body") %}<p class="mt-1.5 text-sm text-bad">{{ errors["body"] }}</p>{% endif %}
+      </div>
+
+      {% if hd %}
+        <div>
+          <div class="label">Add their details</div>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            {% for label, meaning in labels %}
+              <button type="button" data-insert="{{ label }}" title="{{ meaning }}"
+                      class="rounded-full border border-line px-3 py-1 text-xs hover:border-ink">+ {{ label }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" name="needs_approval" {% if values.needs_approval %}checked{% endif %} class="mt-0.5 accent-ink">
+          <span>Ask Ishaan to approve each one before it's sent
+            <span class="block text-xs text-muted">Leave this off for everyday emails, so they go out by themselves.</span></span>
+        </label>
+
+        <div><button type="submit" class="btn-primary">Save</button></div>
+      {% else %}
+        <p class="text-xs text-muted">Only the Hiring Director can change email wording.</p>
+      {% endif %}
+    </form>
+
+    <section class="card p-6">
+      <div class="text-xs font-medium tracking-wide text-muted uppercase">Preview (with example details)</div>
+      <div id="preview" class="mt-3"></div>
+    </section>
+  </div>
+
+  {% if hd and values.source != "standard" %}
+    <form method="post" action="/settings/emails/{{ kind.key }}/reset" class="mt-6">
+      <button type="submit" class="text-sm text-muted underline hover:text-ink">Go back to the original wording</button>
+    </form>
+  {% endif %}
+
+  <script>
+    // Add [Detail] where the cursor is, in whichever box was used last
+    let lastField = document.getElementById("body");
+    document.querySelectorAll("[data-editable]").forEach((field) => field.addEventListener("focus", () => { lastField = field; }));
+    document.querySelectorAll("[data-insert]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const text = "[" + button.dataset.insert + "]";
+        const start = lastField.selectionStart ?? lastField.value.length;
+        const end = lastField.selectionEnd ?? lastField.value.length;
+        lastField.setRangeText(text, start, end, "end");
+        lastField.focus();
+        lastField.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    });
+  </script>
+{% endblock %}

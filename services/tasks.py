@@ -12,6 +12,7 @@ from models.enums import (ApplicationOutcome, EmailStatus, JobStatus, JobType, S
 from services import briefs as brief_service
 from services import candidates as candidate_service
 from services import pipeline
+from services import outbox
 from services.audit import record
 from services.clock import IST, now_utc
 from services.email_templates import TemplateError, render
@@ -134,39 +135,22 @@ def _check_can_give_task(db: Session, application: Application) -> None:
 # ---------- Email and reminders ----------
 
 def _template(db: Session, key: str, role_id: int):
-    """The role's own template if it has one, otherwise the default (both edited in Phase 7)."""
-    active = EmailTemplate.is_active.is_(True)
-    return (db.scalar(select(EmailTemplate).where(EmailTemplate.key == key, EmailTemplate.job_role_id == role_id, active))
-            or db.scalar(select(EmailTemplate).where(EmailTemplate.key == key, EmailTemplate.job_role_id.is_(None), active)))
-
+    """Kept for older callers. The outbox now decides which template to use."""
+    return outbox.template_for(db, key, role_id)
 
 def _queue_invitation(db: Session, application: Application, assignment: TaskAssignment,
                       actor: User, base_url: str) -> EmailMessage:
-    candidate, role = application.candidate, application.hiring_round.job_role
     values = {
-        "candidate_name": candidate.full_name.split()[0],
-        "role_title": role.title,
+        "candidate_name": application.candidate.full_name.split()[0],
+        "role_title": application.hiring_round.job_role.title,
         "task_title": assignment.brief_snapshot["title"],
         "task_link": task_link(base_url, assignment),
         "deadline": ist_label(assignment.current_deadline),
         "company_name": "BEING.",
     }
-    template = _template(db, INVITE_KEY, role.id)
-    try:
-        subject = render(template.subject if template else DEFAULT_INVITE_SUBJECT, values)
-        body = render(template.body if template else DEFAULT_INVITE_BODY, values)
-    except TemplateError:  # a custom template used a placeholder we don't have here
-        template = None
-        subject, body = render(DEFAULT_INVITE_SUBJECT, values), render(DEFAULT_INVITE_BODY, values)
-
-    email = EmailMessage(
-        application=application, template=template, template_key=INVITE_KEY,
-        to_email=candidate.email, subject=subject, body=body,
-        status=EmailStatus.APPROVED, requires_approval=False,  # the brief itself was already approved
-        idempotency_key=f"{INVITE_KEY}:assignment:{assignment.id}", created_by_id=actor.id,
-    )
-    db.add(email)
-    return email
+    return outbox.queue(db, application=application, key=INVITE_KEY, subject=DEFAULT_INVITE_SUBJECT,
+                        body=DEFAULT_INVITE_BODY, values=values, actor=actor,
+                        idempotency_key=f"{INVITE_KEY}:assignment:{assignment.id}")
 
 
 def schedule_deadline_jobs(db: Session, assignment: TaskAssignment, now: datetime) -> None:
@@ -332,25 +316,15 @@ DEFAULT_EXT_DECLINED_BODY = (
 def _queue_update(db: Session, assignment: TaskAssignment, key: str, default_subject: str,
                   default_body: str, *, base_url: str, actor: User) -> None:
     application = assignment.application
-    candidate, role = application.candidate, application.hiring_round.job_role
     values = {
-        "candidate_name": candidate.full_name.split()[0], "role_title": role.title,
+        "candidate_name": application.candidate.full_name.split()[0],
+        "role_title": application.hiring_round.job_role.title,
         "task_title": (assignment.brief_snapshot or {}).get("title", "trial task"),
         "task_link": task_link(base_url, assignment), "deadline": ist_label(assignment.current_deadline),
         "company_name": "BEING.",
     }
-    template = _template(db, key, role.id)
-    try:
-        subject = render(template.subject if template else default_subject, values)
-        body = render(template.body if template else default_body, values)
-    except TemplateError:
-        template = None
-        subject, body = render(default_subject, values), render(default_body, values)
-    db.add(EmailMessage(application=application, template=template, template_key=key,
-                        to_email=candidate.email, subject=subject, body=body,
-                        status=EmailStatus.APPROVED, requires_approval=False,
-                        idempotency_key=f"{key}:assignment:{assignment.id}", created_by_id=actor.id))
-
+    outbox.queue(db, application=application, key=key, subject=default_subject, body=default_body,
+                 values=values, actor=actor, idempotency_key=f"{key}:assignment:{assignment.id}")
 
 def _waiting_extension(assignment: TaskAssignment, actor: User):
     if not actor.is_hiring_director:

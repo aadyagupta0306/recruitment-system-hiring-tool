@@ -19,6 +19,7 @@ from services import interviews as interview_service
 from services import task_portal
 from services import tasks as task_service
 from services.clock import IST, now_utc
+from services import outbox
 from services.email_templates import TemplateError, render
 from services.pipeline import ON_BOARD
 
@@ -53,20 +54,8 @@ INTERVIEW_REMINDER_BODY = (
 
 def _queue(db: Session, application, key: str, subject: str, body: str, values: dict, idempotency_key: str) -> bool:
     """Queue an automatic email unless one with this key already exists. Returns True if queued."""
-    if db.scalar(select(EmailMessage.id).where(EmailMessage.idempotency_key == idempotency_key)) is not None:
-        return False
-    template = task_service._template(db, key, application.hiring_round.job_role_id)
-    try:
-        subject_text = render(template.subject if template else subject, values)
-        body_text = render(template.body if template else body, values)
-    except TemplateError:
-        template = None
-        subject_text, body_text = render(subject, values), render(body, values)
-    db.add(EmailMessage(application=application, template=template, template_key=key,
-                        to_email=application.candidate.email, subject=subject_text, body=body_text,
-                        status=EmailStatus.APPROVED, requires_approval=False, idempotency_key=idempotency_key))
-    return True
-
+    return outbox.queue(db, application=application, key=key, subject=subject, body=body, values=values,
+                        idempotency_key=idempotency_key, skip_if_exists=True) is not None
 
 # ---------- One handler per job type ----------
 

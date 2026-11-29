@@ -1,0 +1,6 @@
+{% if errors %}
+  {% for message in errors.values() %}<p class="text-sm text-bad">{{ message }}</p>{% endfor %}
+{% else %}
+  <div class="text-sm"><span class="text-muted">Subject:</span> <span class="font-medium">{{ subject }}</span></div>
+  <pre class="mt-4 font-sans text-sm leading-relaxed whitespace-pre-wrap">{{ body }}</pre>
+{% endif %}

@@ -17,6 +17,7 @@ from services import google_calendar as calendar_service
 from services import pipeline
 from services import tasks as task_service
 from services.audit import record
+from services import outbox
 from services.clock import IST, now_utc
 from services.email_templates import TemplateError, render
 
@@ -286,51 +287,10 @@ def validate(db: Session, application: Application, data: InterviewInput, now: d
 
 # ---------- Emails and reminders ----------
 
-def _queue(
-    db: Session,
-    application: Application,
-    key: str,
-    default_subject: str,
-    default_body: str,
-    values: dict,
-    *,
-    idempotency_key: str,
-    actor: User | None,
-) -> None:
-    template = task_service._template(
-        db,
-        key,
-        application.hiring_round.job_role_id,
-    )
-
-    try:
-        subject = render(
-            template.subject if template else default_subject,
-            values,
-        )
-        body = render(
-            template.body if template else default_body,
-            values,
-        )
-    except TemplateError:
-        template = None
-        subject = render(default_subject, values)
-        body = render(default_body, values)
-
-    db.add(
-        EmailMessage(
-            application=application,
-            template=template,
-            template_key=key,
-            to_email=application.candidate.email,
-            subject=subject,
-            body=body,
-            status=EmailStatus.APPROVED,
-            requires_approval=False,
-            idempotency_key=idempotency_key,
-            created_by_id=actor.id if actor else None,
-        )
-    )
+def _queue(db: Session, application: Application, key: str, default_subject: str, default_body: str,
+           values: dict, *, idempotency_key: str, actor: User | None) -> None:
+    outbox.queue(db, application=application, key=key, subject=default_subject, body=default_body,
+                 values=values, idempotency_key=idempotency_key, actor=actor)
 
 
 def _values(interview: Interview, base_url: str) -> dict:

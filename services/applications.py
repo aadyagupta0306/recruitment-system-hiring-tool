@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from models import (Answer, Application, Candidate, DuplicateFlag, EmailMessage, EmailTemplate,
                     FormVersion, HiringRound, Notification, Question, StageChange, User)
 from models.enums import ApplicationOutcome, DuplicateMatchReason, EmailStatus, QuestionType, SystemField
-from services import forms, storage
+from services import forms, outbox, storage
 from services.audit import record
 from services.clock import now_utc
 from services.email_templates import TemplateError, render
@@ -73,7 +73,7 @@ def _ack_template(db: Session, role_id: int):
 
 
 def queue_acknowledgement(db: Session, application: Application) -> EmailMessage:
-    """Queue the automatic 'we got your application' email. It's sent in Phase 7."""
+    """Queue the automatic 'we got your application' email."""
     hiring_round, candidate = application.hiring_round, application.candidate
     values = {
         "candidate_name": candidate.full_name.split()[0],
@@ -82,22 +82,9 @@ def queue_acknowledgement(db: Session, application: Application) -> EmailMessage
         "response_days": hiring_round.response_days,
         "company_name": "BEING.",
     }
-    template = _ack_template(db, hiring_round.job_role_id)
-    try:
-        subject = render(template.subject if template else DEFAULT_ACK_SUBJECT, values)
-        body = render(template.body if template else DEFAULT_ACK_BODY, values)
-    except TemplateError:  # a custom template used a placeholder we don't have here
-        template = None
-        subject, body = render(DEFAULT_ACK_SUBJECT, values), render(DEFAULT_ACK_BODY, values)
-
-    email = EmailMessage(
-        application=application, template=template, template_key=ACK_KEY,
-        to_email=candidate.email, subject=subject, body=body,
-        status=EmailStatus.APPROVED, requires_approval=False,  # automatic email, no approval needed
-        idempotency_key=f"{ACK_KEY}:application:{application.id}",
-    )
-    db.add(email)
-    return email
+    return outbox.queue(db, application=application, key=ACK_KEY, subject=DEFAULT_ACK_SUBJECT,
+                        body=DEFAULT_ACK_BODY, values=values,
+                        idempotency_key=f"{ACK_KEY}:application:{application.id}")
 
 
 # ---------- Submitting ----------
