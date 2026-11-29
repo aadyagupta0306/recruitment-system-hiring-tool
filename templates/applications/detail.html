@@ -355,4 +355,20 @@
       if (link?.href) window.location = link.href;
     });
   </script>
+  {% if user and user.is_hiring_director %}
+    <details class="card mt-10 p-5 text-sm">
+      <summary class="cursor-pointer font-medium text-bad">Delete this candidate</summary>
+      <p class="mt-3 text-muted">
+        This permanently deletes {{ application.candidate.full_name }} and everything about them: all their
+        applications, answers, files, emails, notes, tasks, interviews and offers. Upcoming calendar invites are
+        cancelled. Use this when someone asks to be removed. It can't be undone.
+      </p>
+      <form method="post" action="/applications/{{ application.id }}/delete-candidate"
+            class="mt-4 flex flex-wrap items-center gap-3">
+        <label>Type <strong>DELETE</strong> to confirm
+          <input name="confirm" required autocomplete="off" class="ml-2 w-32 rounded-md border px-2 py-1"></label>
+        <button type="submit" class="rounded-lg bg-bad px-4 py-2 font-medium text-white">Delete forever</button>
+      </form>
+    </details>
+  {% endif %}
 {% endblock %}

@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
+from services import candidate_delete
 from models import Application, EmailMessage, StoredFile, User
 from models.enums import ApplicationOutcome, LookupCategory, QuestionType, SystemField
 from routes.deps import current_user, flash, pop_flash
@@ -164,3 +165,20 @@ def save_note(application_id: int, request: Request, note: str = Form(""),
     db.commit()
     return templates.TemplateResponse(request, "applications/_note.html",
                                       {"application": application, "saved": True})
+
+@router.post("/applications/{application_id}/delete-candidate")
+def delete_candidate(application_id: int, request: Request, confirm: str = Form(""),
+                     db: Session = Depends(get_db), user: User = Depends(current_user)):
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(status_code=404, detail="Application not found")
+    name = application.candidate.full_name
+    try:
+        result = candidate_delete.delete_candidate(db, application.candidate, user, confirm)
+    except candidate_delete.DeleteError as exc:
+        flash(request, str(exc), "error")
+        return RedirectResponse(f"/applications/{application_id}", status_code=303)
+    db.commit()
+    candidate_delete.clean_up_outside(db, result)
+    flash(request, f"{name} and all their data have been deleted.", "success")
+    return RedirectResponse("/candidates", status_code=303)

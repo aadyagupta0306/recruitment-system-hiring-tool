@@ -1,5 +1,6 @@
 
 import asyncio
+from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
 from sqlalchemy.orm import Session
@@ -27,12 +28,20 @@ from routes.deps import LoginRequired, PersonRequired, current_user
 from templating import templates
 
 BASE_DIR = Path(__file__).resolve().parent
+@asynccontextmanager
+async def lifespan(app):
+    """Runs when the app starts and stops: starts the job runner if RUN_JOBS is on."""
+    runner = asyncio.create_task(jobs.run_forever()) if config.RUN_JOBS else None
+    yield
+    if runner is not None:
+        runner.cancel()
 
 app = FastAPI(
     title="BEING. RMS",
     docs_url=None if config.IS_PRODUCTION else "/docs",
     redoc_url=None,
     openapi_url=None if config.IS_PRODUCTION else "/openapi.json",
+    lifespan=lifespan
 )
 
 app.add_middleware(
@@ -45,13 +54,6 @@ app.add_middleware(
 )
 
 logging.basicConfig(level=logging.INFO)
-
-
-@app.on_event("startup")
-async def start_job_runner():
-    """On the live server (RUN_JOBS=true), run reminders and sending every minute in the background."""
-    if config.RUN_JOBS:
-        asyncio.create_task(jobs.run_forever())
 
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
