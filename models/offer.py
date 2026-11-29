@@ -1,7 +1,10 @@
+
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text, func, text
+from sqlalchemy import (
+    CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text, func, text
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from models.base import Base, TimestampMixin, enum_column
@@ -62,9 +65,19 @@ class Offer(TimestampMixin, Base):
     sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     responded_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
+    # The unsigned contract PDF sent along with the offer email (optional)
+    contract_file_id: Mapped[Optional[int]] = mapped_column(ForeignKey("stored_files.id"))
+
     application: Mapped["Application"] = relationship()
-    selection_approved_by: Mapped["User"] = relationship(foreign_keys="Offer.selection_approved_by_id")
-    offer_approved_by: Mapped[Optional["User"]] = relationship(foreign_keys="Offer.offer_approved_by_id")
+    selection_approved_by: Mapped["User"] = relationship(
+        foreign_keys="Offer.selection_approved_by_id"
+    )
+    offer_approved_by: Mapped[Optional["User"]] = relationship(
+        foreign_keys="Offer.offer_approved_by_id"
+    )
+    contract_file: Mapped[Optional["StoredFile"]] = relationship(
+        foreign_keys="Offer.contract_file_id"
+    )
     contract: Mapped[Optional["Contract"]] = relationship(
         back_populates="offer", cascade="all, delete-orphan"
     )

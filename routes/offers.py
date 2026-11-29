@@ -8,6 +8,9 @@ from routes.deps import current_user, flash
 from services import offers as offer_service
 from services.offers import OfferError, OfferInput, OfferValidationError
 from templating import templates
+from starlette.datastructures import UploadFile
+
+from services.storage import StorageError
 
 router = APIRouter()
 
@@ -92,18 +95,25 @@ def edit_offer(offer_id: int, request: Request, db: Session = Depends(get_db), u
 async def save_offer(offer_id: int, request: Request, db: Session = Depends(get_db),
                      user: User = Depends(current_user)):
     offer = _get_offer(db, offer_id)
-    data = OfferInput.from_form(await request.form())
+    form = await request.form()
+    data = OfferInput.from_form(form)
+    upload = form.get("contract_pdf")
+    upload = upload if isinstance(upload, UploadFile) and upload.filename else None
     try:
-        offer_service.save_terms(db, offer, user, data)
+        offer_service.save_terms(db, offer, user, data, contract_pdf=upload,
+                                 remove_contract=form.get("remove_contract") == "on")
     except OfferValidationError as exc:
         return _edit_page(request, user, offer, data, exc.errors, status_code=400)
     except OfferError as exc:
         flash(request, str(exc), "error")
         return _back(offer.application_id)
+    except StorageError:
+        return _edit_page(request, user, offer, data,
+                          {"contract_pdf": "File storage is unavailable right now. Try again in a minute."},
+                          status_code=502)
     db.commit()
     flash(request, "Offer details saved.")
     return _back(offer.application_id)
-
 
 # ---------- Everything else (approve, send, accept…) ----------
 

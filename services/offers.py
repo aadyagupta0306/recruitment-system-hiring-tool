@@ -1,4 +1,7 @@
 """Selecting a candidate, preparing the offer, the Hiring Director's approval, sending it, and their answer."""
+import re
+
+from services import storage
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
@@ -28,10 +31,13 @@ DEFAULT_BODY = (
     "Pay: {{compensation}}\n"
     "Start date: {{start_date}}\n\n"
     "{{terms}}\n\n"
+    "{{contract_line}}\n\n"
     "Please reply to this email by {{response_deadline}} to let us know if you accept.\n\n"
     "Team BEING."
 )
-
+CONTRACT_LINE = ("Your contract is attached to this email. Please read it, sign it and send it back "
+                 "by replying to this email.")
+MAX_CONTRACT_BYTES = 10 * 1024 * 1024
 
 class OfferError(ValueError):
     """Something about an offer that isn't allowed, with a message for the founder."""
@@ -105,6 +111,7 @@ def _values(offer: Offer) -> dict:
         "terms": offer.terms or "",
         "response_deadline": task_service.ist_label(offer.response_deadline) if offer.response_deadline else "",
         "company_name": "BEING.",
+        "contract_line": CONTRACT_LINE if offer.contract_file_id else "",
     }
 
 
@@ -113,10 +120,11 @@ def offer_text(db: Session, offer: Offer) -> tuple[str, str]:
     values = _values(offer)
     template = task_service._template(db, OFFER_KEY, offer.application.hiring_round.job_role_id)
     try:
-        return (render(template.subject if template else DEFAULT_SUBJECT, values),
-                render(template.body if template else DEFAULT_BODY, values))
+        subject = render(template.subject if template else DEFAULT_SUBJECT, values)
+        body = render(template.body if template else DEFAULT_BODY, values)
     except TemplateError:
-        return render(DEFAULT_SUBJECT, values), render(DEFAULT_BODY, values)
+        subject, body = render(DEFAULT_SUBJECT, values), render(DEFAULT_BODY, values)
+    return subject, re.sub(r"\n{3,}", "\n\n", body).strip() + "\n"
 
 
 # ---------- Reading the form ----------
@@ -141,6 +149,21 @@ class OfferInput:
         return cls(offer.compensation or "", offer.start_date.isoformat() if offer.start_date else "",
                    deadline, offer.terms or "")
 
+def contract_pdf_problem(upload) -> str | None:
+    if storage.extension_of(upload.filename) != "pdf":
+        return "The contract must be a PDF. In Google Docs: File, Download, PDF document."
+    upload.file.seek(0, 2)
+    size = upload.file.tell()
+    upload.file.seek(0)
+    if size == 0:
+        return "That PDF is empty."
+    if size > MAX_CONTRACT_BYTES:
+        return "The contract PDF must be under 10 MB."
+    head = upload.file.read(8)
+    upload.file.seek(0)
+    if not storage.looks_like("pdf", head):
+        return "That file is not a real PDF."
+    return None
 
 def validate(data: OfferInput, now: datetime):
     """Returns (errors, start date, reply-by deadline)."""
@@ -181,8 +204,9 @@ def select_candidate(db: Session, application: Application, actor: User, note: s
         raise OfferError("Only the Hiring Director or the founder who owns this role can select someone.")
     if application.outcome != ApplicationOutcome.ACTIVE:
         raise OfferError(f"{application.candidate.full_name} is not active, so they cannot be selected.")
-    if not _has_completed_interview(db, application):
-        raise OfferError("Complete at least one interview before selecting someone.")
+    if not _has_completed_interview(db, application) and not (note or "").strip():
+        raise OfferError("No interview is recorded in the RMS, so add a short note on how you assessed them "
+                         "(e.g. Spoke on call on 2 Dec).")
     latest = current_offer(db, application)
     if latest and latest.status in (*LIVE, S.ACCEPTED):
         raise OfferError("There is already an offer in progress for this application.")
@@ -208,19 +232,31 @@ def select_candidate(db: Session, application: Application, actor: User, note: s
     return offer
 
 
-def save_terms(db: Session, offer: Offer, actor: User, data: OfferInput, now: datetime | None = None) -> None:
+def save_terms(db: Session, offer: Offer, actor: User, data: OfferInput, now: datetime | None = None, *,
+               contract_pdf=None, remove_contract: bool = False) -> None:
     now = now or now_utc()
     if offer.status not in EDITABLE:
         raise OfferError("This offer cannot be edited now. The Hiring Director can move it back to draft.")
     errors, start, deadline = validate(data, now)
+    if contract_pdf is not None and (problem := contract_pdf_problem(contract_pdf)):
+        errors["contract_pdf"] = problem
     if errors:
         raise OfferValidationError(errors)
+
     offer.compensation = data.compensation
     offer.start_date = start
     offer.response_deadline = deadline
     offer.terms = data.terms or None
+    if remove_contract:
+        offer.contract_file = None
+    if contract_pdf is not None:
+        application = offer.application
+        stored = storage.save_upload(db, contract_pdf, folder=f"offers/application-{application.id}", uploaded_by=actor)
+        stored.application_id = application.id
+        offer.contract_file = stored
     record(db, actor=actor, action="offer.terms_saved", entity_type="offer", entity_id=offer.id,
-           after={"compensation": offer.compensation, "start_date": start.isoformat()})
+           after={"compensation": offer.compensation, "start_date": start.isoformat(),
+                  "contract_attached": offer.contract_file is not None})
     db.flush()
 
 
@@ -277,7 +313,8 @@ def send(db: Session, offer: Offer, actor: User, now: datetime | None = None) ->
     subject, body = offer_text(db, offer)
     application = offer.application
     db.add(EmailMessage(application=application, template_key=OFFER_KEY, to_email=application.candidate.email,
-                        subject=subject, body=body, status=EmailStatus.APPROVED, requires_approval=True,
+                        subject=subject, body=body, attachment_file_ids=[offer.contract_file_id] if offer.contract_file_id else None, 
+                        status=EmailStatus.APPROVED, requires_approval=True,
                         approved_by_id=offer.offer_approved_by_id, approved_at=offer.offer_approved_at,
                         idempotency_key=f"{OFFER_KEY}:offer:{offer.id}", created_by_id=actor.id))
     offer.status = S.SENT
@@ -310,7 +347,11 @@ def respond(db: Session, offer: Offer, actor: User, *, accepted: bool, note: str
                            to_outcome=ApplicationOutcome.HIRED, changed_by_id=actor.id,
                            reason=note or "Offer accepted"))
         if offer.contract is None:
-            db.add(Contract(offer=offer, status=ContractStatus.NOT_PREPARED))
+            sent_with_offer = offer.contract_file_id is not None
+            db.add(Contract(offer=offer,
+                            status=ContractStatus.PENDING_SIGNATURE if sent_with_offer else ContractStatus.NOT_PREPARED,
+                            sent_for_signature_at=offer.sent_at if sent_with_offer else None,
+                            notes="Sent with the offer email" if sent_with_offer else None))
         _tell(db, _everyone(db), actor=actor, kind="hired", application=application,
               title=f"Hired: {name} 🎉", body=f"{_role(application)} · starts {offer.start_date:%d %b %Y}")
     else:
@@ -352,6 +393,7 @@ class OfferCard:
     subject: str | None = None
     body: str | None = None
     deadline_passed: bool = False
+    needs_note: bool = False  # no interview recorded, so a note is required when selecting
 
 
 def card(db: Session, application: Application, user: User, now: datetime | None = None) -> OfferCard:
@@ -361,12 +403,11 @@ def card(db: Session, application: Application, user: User, now: datetime | None
     result = OfferCard(offer=current, earlier=[o for o in offers if o is not current],
                        can_decide=can_decide(user, application), is_director=user.is_hiring_director)
     if current is None and application.outcome == ApplicationOutcome.ACTIVE:
-        if not _has_completed_interview(db, application):
-            result.hint = "You can select someone once at least one interview is completed."
-        elif not result.can_decide:
+        if not result.can_decide:
             result.hint = "Only the Hiring Director or the founder who owns this role can select someone."
         else:
             result.can_select = True
+            result.needs_note = not _has_completed_interview(db, application)
     if current and current.status in (S.APPROVED, S.SENT):
         result.subject, result.body = offer_text(db, current)
     result.deadline_passed = bool(current and current.status == S.SENT and current.response_deadline

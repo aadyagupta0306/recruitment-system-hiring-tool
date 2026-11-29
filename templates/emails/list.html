@@ -19,12 +19,16 @@
           <span class="size-2.5 rounded-full {{ 'bg-ok' if state.enabled else 'bg-bad' }}" aria-hidden="true"></span>
           <span class="font-display text-lg font-semibold">Sending is {{ "ON" if state.enabled else "OFF" }}</span>
         </div>
+        <p class="mt-1 text-xs text-muted">
+          {% if runner and runner.get("last_run") %}Job runner last ran {{ runner.last_run | ist_date("%d %b, %I:%M %p") if runner.last_run is not string else runner.last_run[:16].replace("T", " ") }} (UTC).{% else %}The job runner has not run yet.{% endif %}
+        </p>
         <p class="mt-1 text-muted">
           {% if state.get("since") %}Switched {{ "on" if state.enabled else "off" }}{% if state.get("by") %} by {{ state.by }}{% endif %}.{% endif %}
           {% if not connected %}The Google account is not connected. <a href="/settings/calendar" class="underline">Connect it in Settings.</a>{% endif %}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <form method="post" action="/emails/run-jobs"><button type="submit" class="btn-secondary">Run all jobs now</button></form>
         {% if state.enabled %}
           <form method="post" action="/emails/send-now"><button type="submit" class="btn-primary">Send queued emails now</button></form>
           {% if hd %}<form method="post" action="/emails/sending/off"><button type="submit" class="btn-secondary">Turn off</button></form>{% endif %}

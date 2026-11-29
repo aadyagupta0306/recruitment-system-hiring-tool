@@ -31,3 +31,8 @@ STORAGE_BUCKET = os.getenv("STORAGE_BUCKET", "candidate-files").strip()
 
 if IS_PRODUCTION and STORAGE_BACKEND != "supabase":
     raise RuntimeError("Production must use STORAGE_BACKEND=supabase, or uploaded files would be lost.")
+
+# The address candidates use to open their links (used in emails sent by the job runner)
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+# Only the live server runs the background job runner
+RUN_JOBS = os.getenv("RUN_JOBS", "false").strip().lower() == "true"

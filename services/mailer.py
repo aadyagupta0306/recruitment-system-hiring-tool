@@ -9,7 +9,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 import config
-from models import Application, EmailMessage, Notification, User
+from models import Application, EmailMessage, Notification, StoredFile, User
+from services import storage
 from models.enums import EmailStatus
 from services import app_settings
 from services import google_calendar as google
@@ -85,14 +86,27 @@ def _from_address(db: Session) -> str:
     return (conn.account_email if conn and conn.account_email else config.ALLOWED_LOGIN_EMAIL) or "info@beingcompany.in"
 
 
-def build_raw(*, to: str, subject: str, body: str, from_address: str) -> str:
-    """The email as Gmail wants it: a full message, base64-encoded."""
+def build_raw(*, to: str, subject: str, body: str, from_address: str, attachments=()) -> str:
+    """The email as Gmail wants it: a full message (with any attachments), base64-encoded."""
     message = MimeMessage()
     message["From"] = formataddr((FROM_NAME, from_address))
     message["To"] = to
     message["Subject"] = " ".join(subject.split())  # no line breaks in a subject
     message.set_content(body)
+    for filename, data, content_type in attachments:
+        maintype, _, subtype = content_type.partition("/")
+        message.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=filename)
     return base64.urlsafe_b64encode(message.as_bytes()).decode()
+
+
+def _attachments(db: Session, email: EmailMessage) -> list[tuple[str, bytes, str]]:
+    files = []
+    for file_id in email.attachment_file_ids or []:
+        stored = db.get(StoredFile, file_id)
+        if stored is None:
+            raise ValueError("An attachment for this email is missing.")
+        files.append((stored.original_filename, storage.get_store().get(stored.path), stored.content_type))
+    return files
 
 
 def _ready_for_retry(email: EmailMessage, now: datetime) -> bool:
@@ -107,9 +121,10 @@ def send_one(db: Session, email: EmailMessage, client, now: datetime | None = No
     now = now or now_utc()
     email.attempt_count += 1
     try:
-        raw = build_raw(to=email.to_email, subject=email.subject, body=email.body, from_address=_from_address(db))
+        raw = build_raw(to=email.to_email, subject=email.subject, body=email.body,
+                        from_address=_from_address(db), attachments=_attachments(db, email))
         message_id = client.send_raw(raw)
-    except (google.CalendarError, ValueError) as exc:
+    except (google.CalendarError, storage.StorageError, ValueError) as exc:
         email.last_error = str(exc)[:1000]
         if email.attempt_count >= MAX_ATTEMPTS:
             email.status = EmailStatus.FAILED

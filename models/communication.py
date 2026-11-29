@@ -1,7 +1,12 @@
-from datetime import datetime
-from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func, text
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Optional
+
+from sqlalchemy import (
+    CheckConstraint, DateTime, ForeignKey, Index, String, Text,
+    UniqueConstraint, func, text
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from models.base import Base, TimestampMixin, enum_column
@@ -61,6 +66,7 @@ class EmailMessage(TimestampMixin, Base):
     to_email: Mapped[str] = mapped_column(String(255))
     subject: Mapped[str] = mapped_column(String(300))
     body: Mapped[str] = mapped_column(Text)  # exact rendered text, kept even if the template changes
+    attachment_file_ids: Mapped[Optional[Any]] = mapped_column(JSONB)  # stored_files ids sent as attachments
 
     status: Mapped[EmailStatus] = mapped_column(
         enum_column(EmailStatus), default=EmailStatus.DRAFT, index=True
@@ -80,8 +86,12 @@ class EmailMessage(TimestampMixin, Base):
 
     application: Mapped[Optional["Application"]] = relationship()
     template: Mapped[Optional["EmailTemplate"]] = relationship()
-    approved_by: Mapped[Optional["User"]] = relationship(foreign_keys="EmailMessage.approved_by_id")
-    created_by: Mapped[Optional["User"]] = relationship(foreign_keys="EmailMessage.created_by_id")
+    approved_by: Mapped[Optional["User"]] = relationship(
+        foreign_keys="EmailMessage.approved_by_id"
+    )
+    created_by: Mapped[Optional["User"]] = relationship(
+        foreign_keys="EmailMessage.created_by_id"
+    )
 
 
 class Notification(Base):

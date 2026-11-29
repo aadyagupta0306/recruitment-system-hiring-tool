@@ -62,10 +62,13 @@ def offer_email(db, application):
                                                 EmailMessage.template_key == "offer_letter"))
 
 
-def test_selecting_needs_a_completed_interview(db_session):
+def test_selecting_without_an_interview_needs_a_note(db_session):
     founder, application, _ = setup(db_session)
     with pytest.raises(OfferError):
         offer_service.select_candidate(db_session, application, founder)
+    offer = offer_service.select_candidate(db_session, application, founder, "Test: spoke on call, strong reels")
+    assert offer.status == OfferStatus.PREPARING
+    assert application.note == "Selected: Test: spoke on call, strong reels"
 
 
 def test_only_the_director_or_role_owner_selects(db_session):

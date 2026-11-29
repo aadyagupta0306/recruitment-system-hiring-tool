@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% block title %}Offer details · BEING. Recruitment{% endblock %}
 {% block content %}
@@ -7,13 +8,14 @@
   <h1 class="mt-3 font-display text-3xl font-semibold tracking-tight md:text-4xl">Offer details</h1>
   <p class="mt-1.5 text-sm text-muted">{{ application.candidate.full_name }} · {{ application.hiring_round.job_role.title }}</p>
 
-  <form method="post" action="/offers/{{ offer.id }}/edit" class="card mt-6 flex max-w-2xl flex-col gap-5 p-6">
+  <form method="post" action="/offers/{{ offer.id }}/edit" enctype="multipart/form-data" class="card mt-6 flex max-w-2xl flex-col gap-5 p-6">
     <div>
       <label for="compensation" class="label">Pay</label>
       <input id="compensation" name="compensation" maxlength="150" value="{{ data.compensation }}" class="input mt-1.5"
              placeholder="e.g. ₹15,000 per month, or ₹800 per reel">
       {{ error(errors, "compensation") }}
     </div>
+
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
         <label for="start_date" class="label">Start date</label>
@@ -26,12 +28,32 @@
         {{ error(errors, "response_deadline") }}
       </div>
     </div>
+
     <div>
       <label for="terms" class="label">Terms <span class="font-normal text-muted">(optional)</span></label>
       <textarea id="terms" name="terms" rows="6" maxlength="5000" class="input mt-1.5"
                 placeholder="e.g. 3-month remote internship, paid per piece, possible PPO based on performance.">{{ data.terms }}</textarea>
       {{ error(errors, "terms") }}
     </div>
+
+    <div>
+      <span class="label">Contract PDF <span class="font-normal text-muted">(optional, sent with the offer email)</span></span>
+      {% if offer.contract_file %}
+        <div class="mt-1.5 flex flex-wrap items-center gap-3 text-sm">
+          <a href="/files/{{ offer.contract_file.id }}/view" target="_blank" class="underline">{{ offer.contract_file.original_filename }}</a>
+          <label class="flex items-center gap-2 text-muted">
+            <input type="checkbox" name="remove_contract" class="accent-ink"> Remove it
+          </label>
+        </div>
+      {% endif %}
+      <label class="mt-2 flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-line px-4 py-5 text-center hover:border-ink">
+        <span class="font-medium">{{ "Choose a new contract PDF" if offer.contract_file else "Choose the contract PDF" }}</span>
+        <span class="text-xs text-muted">Draft it in Google Docs, then File → Download → PDF. Up to 10 MB.</span>
+        <input type="file" name="contract_pdf" accept=".pdf,application/pdf" class="mt-2 max-w-full text-xs">
+      </label>
+      {{ error(errors, "contract_pdf") }}
+    </div>
+
     <div class="flex flex-wrap gap-3">
       <button type="submit" class="btn-primary">Save offer details</button>
       <a href="/applications/{{ application.id }}#offer" class="btn-secondary">Back</a>

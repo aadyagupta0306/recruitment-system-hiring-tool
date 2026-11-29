@@ -7,7 +7,9 @@ from models import EmailMessage, User
 from routes.deps import current_user, flash, pop_flash
 from services import google_calendar as google
 from services import mailer
+from services import app_settings, jobs
 from services.mailer import MailError
+
 from templating import templates
 
 router = APIRouter(prefix="/emails")
@@ -36,6 +38,7 @@ def email_list(request: Request, tab: str = "queued", db: Session = Depends(get_
         "user": user, "active": "emails", "tab": tab, "tabs": mailer.TABS, "counts": mailer.counts(db),
         "emails": mailer.list_emails(db, tab), "state": mailer.sending_state(db),
         "connected": google.connection(db) is not None, "message": pop_flash(request),
+        "runner": app_settings.get(db, jobs.RUNNER_KEY),
     })
 
 
@@ -58,6 +61,14 @@ def send_now(request: Request, db: Session = Depends(get_db), user: User = Depen
         flash(request, f"Sent {result.sent}. {result.failed} could not be sent yet and will be retried.", "error")
     else:
         flash(request, f"Sent {result.sent} email{'s' if result.sent != 1 else ''}.")
+    return _to_list()
+
+@router.post("/run-jobs")
+def run_jobs(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result = jobs.run_once(db)
+    note = f" ({result.emails_note})" if result.emails_note else ""
+    flash(request, f"Jobs done: {result.jobs_done}, failed: {result.jobs_failed}, missed deadlines marked: "
+                   f"{result.missed_marked}, emails sent: {result.emails_sent}{note}.")
     return _to_list()
 
 

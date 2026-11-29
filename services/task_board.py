@@ -77,7 +77,7 @@ def to_review(db: Session, now: datetime | None = None) -> list[Row]:
              .options(*_with_people()).order_by(TaskAssignment.submitted_at))
     rows = []
     for assignment in db.scalars(query):
-        waited = now - assignment.submitted_at
+        waited = now - (assignment.submitted_at or now)
         hours = int(waited.total_seconds() // 3600)
         label = f"Submitted {hours // 24}d {hours % 24}h ago" if hours >= 24 else f"Submitted {hours}h ago"
         rows.append(Row(assignment, label, waited > portal.REVIEW_WITHIN))

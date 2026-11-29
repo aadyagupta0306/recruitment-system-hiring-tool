@@ -1,9 +1,12 @@
+
+import asyncio
+import logging
 from pathlib import Path
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
-from services import dashboard, task_board
 from services.clock import IST, now_utc
+from services import dashboard, jobs, task_board
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -14,9 +17,11 @@ import config
 from database.connection import check_connection
 from models import User
 
-from routes import (applications, auth, briefs, calendar_settings, candidates, contracts, emails, files, forms,
-                    interview_portal, interviews, notifications, offers, pipeline, public, roles, rounds,
-                    settings, task_portal, tasks)
+from routes import (
+    applications, auth, briefs, calendar_settings, candidates, contracts,
+    emails, files, forms, interview_portal, interviews, notifications,
+    offers, pipeline, public, roles, rounds, settings, task_portal, tasks
+)
 
 from routes.deps import LoginRequired, PersonRequired, current_user
 from templating import templates
@@ -29,6 +34,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None if config.IS_PRODUCTION else "/openapi.json",
 )
+
 app.add_middleware(
     SessionMiddleware,
     secret_key=config.SESSION_SECRET,
@@ -37,7 +43,19 @@ app.add_middleware(
     same_site="lax",
     https_only=config.HTTPS_ONLY,
 )
+
+logging.basicConfig(level=logging.INFO)
+
+
+@app.on_event("startup")
+async def start_job_runner():
+    """On the live server (RUN_JOBS=true), run reminders and sending every minute in the background."""
+    if config.RUN_JOBS:
+        asyncio.create_task(jobs.run_forever())
+
+
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+
 app.include_router(auth.router)
 app.include_router(roles.router)
 app.include_router(rounds.router)
@@ -58,6 +76,7 @@ app.include_router(calendar_settings.router)
 app.include_router(offers.router)
 app.include_router(contracts.router)
 app.include_router(emails.router)
+
 
 # Not signed in -> login page. Signed in but no person picked -> "Who's working?"
 @app.exception_handler(LoginRequired)
