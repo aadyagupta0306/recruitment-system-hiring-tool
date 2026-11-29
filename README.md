@@ -41,4 +41,4 @@ run `pytest` before pushing. Secrets live in Render → Environment, never in Gi
 - [x] Phase 4 — Candidates list, pipeline board, decisions, profiles, dashboard and notifications
 - [x] Phase 5 — Trial tasks: brief library (written or PDF), sending, candidate page, one extension, Trial tasks overview
 - [x] Phase 6 — Interviews (slots or set time, candidate booking page, Google Calendar + Meet), feedback, selection, offers with approval, contracts
-- [ ] Phase 7 — Emails, approvals, scheduled reminders
+- [x] Phase 7 — Emails, approvals, scheduled reminders
