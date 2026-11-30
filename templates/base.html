@@ -38,7 +38,6 @@
           ("/interviews", "Interviews", "interviews"),
           ("/approvals", "Approvals", "approvals"),
           ("/emails", "Emails", "emails"),
-          ("#", "Reports", "reports"),
           ("/settings", "Settings", "settings"),
         ] %}
         <nav aria-label="Main" class="flex flex-col gap-0.5 text-sm">
@@ -55,6 +54,12 @@
             </a>
           {% endfor %}
         </nav>
+
+        <a href="/help" {% if active == "help" %}aria-current="page"{% endif %}
+           class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm {% if active == 'help' %}bg-neutral-800 font-medium text-white{% else %}text-neutral-300 hover:bg-neutral-900 hover:text-white{% endif %}">
+          <span aria-hidden="true" class="flex size-5 items-center justify-center rounded-full border border-current text-[11px] font-semibold">?</span>
+          Help &amp; guide
+        </a>
 
         <div class="border-t border-neutral-800 px-2.5 pt-4 md:mt-auto">
           <div class="flex items-center gap-3">
@@ -77,6 +82,15 @@
     </aside>
 
     <main class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-5 py-8 md:px-10 md:py-9">
+      {% set page_help = help_for(request.url.path) %}
+      {% if page_help %}
+        <div class="-mt-3 mb-3 flex justify-end">
+          <a href="{{ page_help }}" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-muted hover:bg-white hover:text-ink">
+            <span aria-hidden="true" class="flex size-4 items-center justify-center rounded-full border border-current text-[10px]">?</span>
+            Help for this page
+          </a>
+        </div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>

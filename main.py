@@ -1,11 +1,10 @@
-
 import asyncio
 from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
 from sqlalchemy.orm import Session
 
-from database.connection import get_db
+from database.connection import DEMO, get_db
 from services.clock import IST, now_utc
 from services import dashboard, jobs, task_board
 
@@ -21,13 +20,15 @@ from models import User
 from routes import (
     applications, auth, briefs, calendar_settings, candidates, contracts,
     emails, files, forms, interview_portal, interviews, notifications,
-    offers, pipeline, public, roles, rounds, settings, task_portal, tasks, email_settings, approvals
+    offers, pipeline, public, roles, rounds, settings, task_portal, tasks, email_settings, approvals, guide
 )
 
 from routes.deps import LoginRequired, PersonRequired, current_user
 from templating import templates
 
 BASE_DIR = Path(__file__).resolve().parent
+
+
 @asynccontextmanager
 async def lifespan(app):
     """Runs when the app starts and stops: starts the job runner if RUN_JOBS is on."""
@@ -80,6 +81,12 @@ app.include_router(contracts.router)
 app.include_router(emails.router)
 app.include_router(email_settings.router)
 app.include_router(approvals.router)
+app.include_router(guide.router)
+
+# Only in the demo copy (python scripts/demo.py run): sign in without Google, for the screenshot robot
+if DEMO and not config.IS_PRODUCTION:
+    from routes import demo
+    app.include_router(demo.router)
 
 
 # Not signed in -> login page. Signed in but no person picked -> "Who's working?"

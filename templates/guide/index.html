@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Help · BEING.{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl">
+  <h1 class="font-display text-3xl font-semibold tracking-tight md:text-4xl">Help &amp; guide</h1>
+  <p class="mt-2 text-[17px] text-muted">Everything the RMS does, step by step. Search, or pick what you're trying to do.</p>
+
+  <div class="relative mt-6">
+    <input id="guide-search" type="search" value="{{ q }}" autocomplete="off" autofocus
+           data-topics='{{ index | tojson }}'
+           placeholder="What do you want to do? e.g. send a task, reject, extension"
+           aria-label="Search the guide"
+           class="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3.5 text-base shadow-sm">
+    <div id="guide-results" hidden class="mt-2 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-md"></div>
+  </div>
+
+  <section class="mt-10">
+    <h2 class="font-display text-xl font-semibold">How do I…?</h2>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for t in quick %}
+        <a href="{{ t.url }}" class="card flex items-start justify-between gap-3 p-4 hover:shadow-md">
+          <span class="font-medium leading-snug">{{ t.question }}</span>
+          <span aria-hidden="true" class="text-muted">→</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="mt-12">
+    <h2 class="font-display text-xl font-semibold">A candidate's journey</h2>
+    <p class="mt-1 text-sm text-muted">Click any step to see how it works.</p>
+    {% set journey = [
+      ("Applies", "roles-and-rounds#share-link", "Fills in your form"),
+      ("Review", "reviewing", "You read and shortlist"),
+      ("Trial task", "tasks", "They do a short task"),
+      ("Interview", "interviews", "They pick a slot"),
+      ("Offer", "offers", "You send terms"),
+      ("Hired 🎉", "offers#response", "Contract signed"),
+    ] %}
+    <ol class="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      {% for label, link, note in journey %}
+        <li>
+          <a href="/help/{{ link }}" class="card flex h-full flex-col p-4 hover:shadow-md">
+            <span class="text-xs font-semibold text-muted">Step {{ loop.index }}</span>
+            <span class="mt-1 font-semibold">{{ label }}</span>
+            <span class="mt-1 text-xs text-muted">{{ note }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ol>
+    <p class="mt-3 text-sm text-muted">
+      At any point you can <a href="/help/decisions#reject" class="underline">reject</a> someone or move them to the
+      <a href="/help/decisions#talent-pool" class="underline">talent pool</a>.
+    </p>
+  </section>
+
+  <section class="mt-12">
+    <h2 class="font-display text-xl font-semibold">The full guide</h2>
+    <div class="mt-4 flex flex-col gap-8">
+      {% for group, sections in groups %}
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-muted">{{ group }}</p>
+          <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            {% for s in sections %}
+              <a href="/help/{{ s.slug }}" class="card flex gap-3 p-4 hover:shadow-md">
+                <span aria-hidden="true" class="text-2xl">{{ s.icon }}</span>
+                <span>
+                  <span class="block font-semibold">{{ s.title }}</span>
+                  <span class="mt-0.5 block text-sm text-muted">{{ s.summary }}</span>
+                </span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<script>
+  const box = document.getElementById("guide-search");
+  const results = document.getElementById("guide-results");
+  const TOPICS = JSON.parse(box.dataset.topics);
+
+  function show() {
+    const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) { results.hidden = true; return; }
+    const hits = TOPICS.filter(t => words.every(w => t.k.includes(w))).slice(0, 8);
+    results.hidden = false;
+    results.innerHTML = "";
+    if (!hits.length) {
+      results.innerHTML = '<p class="px-4 py-3 text-sm text-muted">Nothing found. Try a simpler word, like "task" or "email".</p>';
+      return;
+    }
+    for (const t of hits) {
+      const a = document.createElement("a");
+      a.href = t.url;
+      a.className = "flex items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3 last:border-0 hover:bg-canvas";
+      a.innerHTML = '<span class="font-medium"></span><span class="text-xs text-muted"></span>';
+      a.children[0].textContent = t.q;
+      a.children[1].textContent = t.section;
+      results.appendChild(a);
+    }
+  }
+  box.addEventListener("input", show);
+  box.addEventListener("keydown", e => {
+    const first = results.querySelector("a");
+    if (e.key === "Enter" && first) { e.preventDefault(); location = first.href; }
+  });
+  show();
+</script>
+{% endblock %}

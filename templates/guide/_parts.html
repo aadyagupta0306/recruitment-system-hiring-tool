@@ -1,0 +1,72 @@
+{# A task card: one "How do I…?" job, e.g. "Send a trial task" #}
+{% macro task(id, title, when, director=false) -%}
+<section id="{{ id }}" class="scroll-mt-6 card p-6 md:p-8">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <h2 class="font-display text-xl font-semibold tracking-tight md:text-2xl">{{ title }}</h2>
+    {% if director %}
+      <span class="rounded-full bg-ink px-3 py-1 text-xs font-medium text-white">🔒 Hiring Director only</span>
+    {% endif %}
+  </div>
+  <p class="mt-2 text-[15px] text-muted"><span class="font-medium text-ink">When:</span> {{ when }}</p>
+  <div class="mt-6 flex flex-col gap-6">{{ caller() }}</div>
+</section>
+{%- endmacro %}
+
+{# The numbered list of steps inside a task #}
+{% macro steps() -%}
+<ol class="flex flex-col gap-7">{{ caller() }}</ol>
+{%- endmacro %}
+
+{# One step: a number, a short instruction, more detail, and (optionally) its screenshot #}
+{% macro step(n, title, shot=none, caption="") -%}
+<li class="flex gap-4">
+  <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white">{{ n }}</span>
+  <div class="min-w-0 flex-1">
+    <p class="text-[15px] font-semibold leading-snug">{{ title }}</p>
+    {% if caller %}<div class="mt-1.5 flex flex-col gap-2 text-[15px] leading-relaxed text-ink/80">{{ caller() }}</div>{% endif %}
+    {% if shot %}{{ screenshot(shot, caption or title) }}{% endif %}
+  </div>
+</li>
+{%- endmacro %}
+
+{# A screenshot. Click to open it full size. Shows a placeholder until the screenshot exists. #}
+{% macro screenshot(name, caption) -%}
+<figure class="mt-4">
+  <a href="/static/guide/{{ name }}.png" target="_blank" title="Open full size"
+     class="block overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:shadow-md">
+    <img src="/static/guide/{{ name }}.png" alt="{{ caption }}" loading="lazy" class="block w-full"
+         onerror="const f = this.closest('figure'); f.querySelector('a').hidden = true; f.querySelector('[data-missing]').hidden = false;">
+  </a>
+  <div data-missing hidden
+       class="flex h-36 items-center justify-center rounded-xl border-2 border-dashed border-neutral-300 text-sm text-muted">
+    Screenshot coming: {{ name }}
+  </div>
+  <figcaption class="mt-2 text-xs text-muted">{{ caption }} · click to enlarge</figcaption>
+</figure>
+{%- endmacro %}
+
+{# Coloured boxes: tip, auto (happens automatically), candidate (what they see), director (HD only), warning #}
+{% macro box(kind) -%}
+{% set kinds = {
+  "tip": ("💡", "Tip", "bg-info-soft"),
+  "auto": ("⚙️", "Happens automatically", "bg-ok-soft"),
+  "candidate": ("👤", "What the candidate sees", "bg-warn-soft"),
+  "director": ("🔒", "Hiring Director only", "bg-neutral-100"),
+  "warning": ("⚠️", "Careful", "bg-bad-soft"),
+} %}
+{% set icon, label, colour = kinds[kind] %}
+<div class="rounded-xl px-4 py-3.5 text-[15px] leading-relaxed {{ colour }}">
+  <p class="font-semibold text-ink">{{ icon }} {{ label }}</p>
+  <div class="mt-1 flex flex-col gap-1.5 text-ink/80">{{ caller() }}</div>
+</div>
+{%- endmacro %}
+
+{# A button or label exactly as it appears in the RMS, e.g. ui("Send task") #}
+{% macro ui(label) -%}
+<span class="whitespace-nowrap rounded-md border border-neutral-300 bg-white px-1.5 py-0.5 text-[13px] font-medium text-ink">{{ label }}</span>
+{%- endmacro %}
+
+{# Where to click, e.g. go("Trial tasks", "Extension requests") #}
+{% macro go() -%}
+<span class="whitespace-nowrap rounded-md bg-ink/5 px-1.5 py-0.5 text-[13px] font-medium text-ink">{{ varargs | join(" › ") }}</span>
+{%- endmacro %}

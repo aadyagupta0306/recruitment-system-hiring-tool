@@ -1,0 +1,42 @@
+<aside class="mb-8 lg:mb-0">
+  <div class="flex flex-col gap-6 lg:sticky lg:top-8">
+    <form action="/help" role="search">
+      <input name="q" type="search" placeholder="Search the guide…" aria-label="Search the guide"
+             class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm">
+    </form>
+
+    <label class="lg:hidden">
+      <span class="sr-only">Jump to a section</span>
+      <select onchange="location = this.value" class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm">
+        <option value="/help">Help home</option>
+        {% for group, sections in groups %}
+          <optgroup label="{{ group }}">
+            {% for s in sections %}
+              <option value="/help/{{ s.slug }}" {% if section and section.slug == s.slug %}selected{% endif %}>{{ s.title }}</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+
+    <nav aria-label="Guide" class="hidden flex-col gap-5 text-sm lg:flex">
+      <a href="/help" class="font-medium text-muted hover:text-ink">← Help home</a>
+      {% for group, sections in groups %}
+        <div>
+          <p class="mb-1.5 px-2 text-xs font-semibold uppercase tracking-wide text-muted">{{ group }}</p>
+          <ul class="flex flex-col gap-0.5">
+            {% for s in sections %}
+              {% set here = section and section.slug == s.slug %}
+              <li>
+                <a href="/help/{{ s.slug }}" {% if here %}aria-current="page"{% endif %}
+                   class="flex items-center gap-2 rounded-lg px-2 py-1.5 {% if here %}bg-white font-medium text-ink shadow-sm{% else %}text-ink/70 hover:bg-white hover:text-ink{% endif %}">
+                  <span aria-hidden="true">{{ s.icon }}</span>{{ s.title }}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </nav>
+  </div>
+</aside>
