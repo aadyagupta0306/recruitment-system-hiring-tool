@@ -10,15 +10,24 @@ from sqlalchemy.orm import sessionmaker
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
-# Tests (and the test-database setup script) set RMS_TESTING=1, so they use the local test database
+# Tests set RMS_TESTING=1 (local test database). The demo copy sets RMS_DEMO=1 (local demo database).
 TESTING = os.getenv("RMS_TESTING") == "1"
+DEMO = os.getenv("RMS_DEMO") == "1"
+
+
+def _local_url() -> str:
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        raise RuntimeError("TEST_DATABASE_URL is not set. Add it to your .env file.")
+    if make_url(url).host not in ("localhost", "127.0.0.1"):
+        raise RuntimeError("TEST_DATABASE_URL must point at your own laptop (localhost), never at Supabase.")
+    return url
+
 
 if TESTING:
-    DATABASE_URL = os.getenv("TEST_DATABASE_URL")
-    if not DATABASE_URL:
-        raise RuntimeError("TEST_DATABASE_URL is not set. Add it to your .env file.")
-    if make_url(DATABASE_URL).host not in ("localhost", "127.0.0.1"):
-        raise RuntimeError("TEST_DATABASE_URL must point at your own laptop (localhost), never at Supabase.")
+    DATABASE_URL = _local_url()
+elif DEMO:  # same local server as the tests, its own database
+    DATABASE_URL = make_url(_local_url()).set(database="being_rms_demo").render_as_string(hide_password=False)
 else:
     DATABASE_URL = os.getenv("DATABASE_URL")
     if not DATABASE_URL:
