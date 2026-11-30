@@ -45,4 +45,4 @@ def queue_decision(db: Session, application: Application, outcome: ApplicationOu
               "role_title": application.hiring_round.job_role.title, "company_name": "BEING."}
     return outbox.queue(db, application=application, key=key, subject=subject, body=body, values=values,
                         actor=actor, needs_approval=True,
-                        idempotency_key=f"{key}:application:{application.id}:{now:%Y%m%d%H%M%S}")
+                        idempotency_key=f"{key}:application:{application.id}:{now:%Y%m%d%H%M%S%f}")

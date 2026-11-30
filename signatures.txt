@@ -1,0 +1,784 @@
+services\alerts.py:9:def _rms_link(application) -> str:
+services\alerts.py:13:def _send_to_info(db: Session, application, key: str, subject: str, lines: list[str], idempotency_key: str) -> None:
+services\alerts.py:19:def interview_set(db: Session, interview) -> None:
+services\alerts.py:32:def hired(db: Session, offer) -> None:
+services\applications.py:40:def _system_answers(clean: dict, questions: list[Question]) -> dict:
+services\applications.py:44:def _as_int(value):
+services\applications.py:51:def _first_stage(hiring_round: HiringRound):
+services\applications.py:55:def _hiring_directors(db: Session) -> list[User]:
+services\applications.py:59:def _already_flagged(db: Session, a: Candidate, b: Candidate) -> bool:
+services\applications.py:68:def _ack_template(db: Session, role_id: int):
+services\applications.py:75:def queue_acknowledgement(db: Session, application: Application) -> EmailMessage:
+services\applications.py:92:def submit_application(db: Session, hiring_round: HiringRound, version: FormVersion, clean: dict,
+services\applications.py:171:def _notify(db, application, previous, phone_matches):
+services\applications.py:189:def list_for_round(db: Session, hiring_round: HiringRound, limit: int = 50) -> list[Application]:
+services\applications.py:194:def count_for_round(db: Session, hiring_round: HiringRound) -> int:
+services\applications.py:198:def duplicate_flags_for(db: Session, candidate: Candidate) -> list[DuplicateFlag]:
+services\applications.py:203:def display_answer(question: Question, value) -> dict:
+services\applications.py:221:def set_note(db: Session, application: Application, text: str | None, actor: User) -> None:
+services\apply.py:35:def find_round(db: Session, token: str) -> HiringRound | None:
+services\apply.py:39:def availability(db: Session, hiring_round: HiringRound, now=None):
+services\apply.py:60:def allowed_extensions(question: Question) -> list[str]:
+services\apply.py:65:def accept_attribute(question: Question) -> str:
+services\apply.py:72:def _has_file(value) -> bool:
+services\apply.py:76:def _upload_size(upload) -> int:
+services\apply.py:88:def _raw(question: Question, form_data):
+services\apply.py:98:def _check(question: Question, raw):
+services\apply.py:172:def validate_answers(questions: list[Question], form_data) -> tuple[dict, dict]:
+services\apply.py:184:def typed_values(questions: list[Question], form_data) -> dict:
+services\apply.py:189:def answer_for(clean: dict, questions: list[Question], key: SystemField):
+services\approvals.py:12:def _application_options(path):
+services\approvals.py:17:def emails(db: Session) -> list[EmailMessage]:
+services\approvals.py:24:def offers(db: Session) -> list[Offer]:
+services\approvals.py:29:def briefs(db: Session) -> list[TaskBrief]:
+services\approvals.py:34:def extensions(db: Session) -> list:
+services\approvals.py:41:def all_lists(db: Session) -> dict[str, list]:
+services\approvals.py:45:def total(db: Session) -> int:
+services\app_settings.py:8:def get(db: Session, key: str, default=None):
+services\app_settings.py:13:def put(db: Session, key: str, value, actor: User | None = None) -> None:
+services\audit.py:4:def record(db, *, actor, action, entity_type, entity_id=None, before=None, after=None, note=None):
+services\auth.py:1:def is_allowed_login(email: str | None, email_verified: bool | None, allowed_email: str) -> bool:
+services\briefs.py:42:def _text(value) -> str | None:
+services\briefs.py:47:def _whole(value: str | None, low: int, high: int) -> int | None:
+services\briefs.py:54:def time_label(hours: int) -> str:
+services\briefs.py:62:def pdf_problem(upload) -> str | None:
+services\briefs.py:126:def validate(db: Session, data: BriefInput, pdf=None, existing: TaskBrief | None = None) -> dict[str, str]:
+services\briefs.py:166:def _apply(brief: TaskBrief, data: BriefInput) -> None:
+services\briefs.py:185:def _attach_pdf(db: Session, brief: TaskBrief, pdf, actor: User) -> None:
+services\briefs.py:190:def _notify(db: Session, users, *, kind: str, title: str, body: str, link: str) -> None:
+services\briefs.py:195:def _require_director(actor: User) -> None:
+services\briefs.py:202:def create_brief(db: Session, data: BriefInput, actor: User, pdf=None) -> TaskBrief:
+services\briefs.py:218:def update_brief(db: Session, brief: TaskBrief, data: BriefInput, actor: User, pdf=None) -> bool:
+services\briefs.py:241:def submit_for_approval(db: Session, brief: TaskBrief, actor: User) -> None:
+services\briefs.py:252:def approve(db: Session, brief: TaskBrief, actor: User) -> None:
+services\briefs.py:266:def send_back(db: Session, brief: TaskBrief, actor: User, note: str | None = None) -> None:
+services\briefs.py:279:def archive(db: Session, brief: TaskBrief, actor: User) -> None:
+services\briefs.py:288:def restore(db: Session, brief: TaskBrief, actor: User) -> None:
+services\briefs.py:301:def list_briefs(db: Session, status: str | None = None) -> list[TaskBrief]:
+services\briefs.py:312:def count_waiting(db: Session) -> int:
+services\candidates.py:19:def _as_int(value):
+services\candidates.py:51:def _has_open_duplicate_flag():
+services\candidates.py:58:def search(db: Session, filters: Filters) -> tuple[list[Application], int]:
+services\candidates.py:90:def flagged_candidate_ids(db: Session, candidate_ids: set[int]) -> set[int]:
+services\candidates.py:101:def filter_choices(db: Session) -> dict:
+services\candidates.py:122:def whatsapp_link(phone: str | None) -> str | None:
+services\candidates.py:130:def flags_for(db: Session, candidate: Candidate) -> list[dict]:
+services\candidates.py:143:def resolve_flag(db: Session, flag: DuplicateFlag, decision: DuplicateStatus, actor: User) -> None:
+services\candidates.py:158:def toggle_whatsapp(db: Session, application: Application, actor: User) -> bool:
+services\candidate_delete.py:34:def _link_column(model, table: str):
+services\candidate_delete.py:42:def _ids(db: Session, model, table: str, parent_ids: list[int]) -> list[int]:
+services\candidate_delete.py:48:def _target_filters(type_column, id_column, targets: dict[str, list[int]]) -> list:
+services\candidate_delete.py:53:def delete_candidate(db: Session, candidate: Candidate, actor: User, confirm: str) -> Deleted:
+services\candidate_delete.py:142:def clean_up_outside(db: Session, result: Deleted) -> None:
+services\clock.py:6:def now_utc() -> datetime:
+services\contracts.py:32:def contract_for(db: Session, application: Application) -> Contract | None:
+services\contracts.py:39:def _check_allowed(contract: Contract, actor: User) -> None:
+services\contracts.py:44:def _pdf_problem(upload) -> str | None:
+services\contracts.py:65:def mark_sent(db: Session, contract: Contract, actor: User, note: str | None = None,
+services\contracts.py:79:def mark_signed(db: Session, contract: Contract, actor: User, upload, now: datetime | None = None) -> None:
+services\contracts.py:106:def not_needed(db: Session, contract: Contract, actor: User, reason: str | None) -> None:
+services\contracts.py:119:def reopen(db: Session, contract: Contract, actor: User) -> None:
+services\contracts.py:129:def save_notes(db: Session, contract: Contract, actor: User, notes: str | None) -> None:
+services\contracts.py:149:def card(db: Session, application: Application, user: User) -> ContractCard:
+services\dashboard.py:15:def working_days_since(moment: datetime, now: datetime) -> int:
+services\dashboard.py:60:def build(db: Session, now: datetime | None = None) -> Dashboard:
+services\decision_emails.py:37:def queue_decision(db: Session, application: Application, outcome: ApplicationOutcome, actor: User,
+services\email_catalog.py:65:def _uses(*names: str) -> dict:
+services\email_catalog.py:117:def labels_for(kind: EmailKind) -> list[tuple[str, str]]:
+services\email_catalog.py:122:def to_friendly(text: str) -> str:
+services\email_catalog.py:127:def from_friendly(kind: EmailKind, text: str) -> tuple[str, list[str]]:
+services\email_catalog.py:152:def _row(db: Session, key: str, role_id: int | None) -> EmailTemplate | None:
+services\email_catalog.py:157:def current(db: Session, kind: EmailKind, role_id: int | None) -> dict:
+services\email_catalog.py:168:def overview(db: Session) -> list[dict]:
+services\email_catalog.py:183:def check(kind: EmailKind, subject: str, body: str) -> dict[str, str]:
+services\email_catalog.py:200:def preview(kind: EmailKind, subject: str, body: str) -> tuple[str, str]:
+services\email_catalog.py:208:def _require_director(actor: User) -> None:
+services\email_catalog.py:213:def save(db: Session, kind: EmailKind, actor: User, *, role_id: int | None, subject: str, body: str,
+services\email_catalog.py:232:def reset(db: Session, kind: EmailKind, actor: User, *, role_id: int | None) -> None:
+services\email_catalog.py:243:def roles(db: Session) -> list[JobRole]:
+services\email_templates.py:26:def find_placeholders(text: str) -> set[str]:
+services\email_templates.py:30:def validate_template(subject: str, body: str) -> None:
+services\email_templates.py:37:def render(text: str, values: dict) -> str:
+services\forms.py:114:def question_to_values(question: Question) -> dict:
+services\forms.py:130:def get_form(db: Session, hiring_round: HiringRound) -> Form | None:
+services\forms.py:134:def versions(form: Form) -> list[FormVersion]:
+services\forms.py:138:def draft_version(form: Form) -> FormVersion | None:
+services\forms.py:142:def published_version(form: Form) -> FormVersion | None:
+services\forms.py:146:def ordered_questions(version: FormVersion) -> list[Question]:
+services\forms.py:152:def _snapshot(version: FormVersion) -> dict:
+services\forms.py:160:def _log(db, actor, action, version, before=None):
+services\forms.py:165:def _renumber(version: FormVersion) -> None:
+services\forms.py:170:def _require_draft(version: FormVersion) -> None:
+services\forms.py:177:def system_questions(role: JobRole) -> list[Question]:
+services\forms.py:191:def create_form(db: Session, hiring_round: HiringRound, actor: User) -> Form:
+services\forms.py:204:def update_form_details(db: Session, form: Form, title: str, intro_text: str, actor: User) -> None:
+services\forms.py:220:def add_question(db: Session, version: FormVersion, data: QuestionInput, actor: User) -> Question:
+services\forms.py:235:def update_question(db: Session, question: Question, data: QuestionInput, actor: User) -> None:
+services\forms.py:252:def move_question(db: Session, question: Question, direction: str, actor: User) -> None:
+services\forms.py:266:def remove_question(db: Session, question: Question, actor: User) -> None:
+services\forms.py:278:def restore_portfolio(db: Session, version: FormVersion, actor: User) -> Question:
+services\forms.py:296:def publish_problems(db: Session, version: FormVersion) -> list[str]:
+services\forms.py:311:def publish(db: Session, version: FormVersion, actor: User) -> FormVersion:
+services\forms.py:342:def start_new_draft(db: Session, form: Form, actor: User) -> FormVersion:
+services\forms.py:361:def discard_draft(db: Session, version: FormVersion, actor: User) -> None:
+services\forms.py:383:def state_label(form: Form) -> str:
+services\forms.py:402:def closed_version(form: Form) -> FormVersion | None:
+services\forms.py:408:def close_form(db: Session, form: Form, actor: User) -> FormVersion:
+services\forms.py:423:def reopen_form(db: Session, form: Form, actor: User) -> FormVersion:
+services\google_calendar.py:40:def _fernet() -> Fernet:
+services\google_calendar.py:46:def encrypt(text: str) -> str:
+services\google_calendar.py:50:def decrypt(token: str) -> str:
+services\google_calendar.py:56:def connection(db: Session) -> Integration | None:
+services\google_calendar.py:60:def record_error(db: Session, message: str) -> None:
+services\google_calendar.py:69:def auth_url(redirect_uri: str, state: str) -> str:
+services\google_calendar.py:77:def _post(url: str, data: dict) -> dict:
+services\google_calendar.py:87:def finish_connect(db: Session, *, code: str, redirect_uri: str, actor: User) -> Integration:
+services\google_calendar.py:119:def disconnect(db: Session, actor: User) -> None:
+services\google_calendar.py:137:def _when(moment: datetime) -> dict:
+services\google_calendar.py:206:def set_override(calendar) -> None:
+services\google_calendar.py:212:def clear_override() -> None:
+services\google_calendar.py:217:def client_for(db: Session):
+services\google_calendar.py:231:def check_connection(db: Session) -> None:
+services\interviews.py:67:def rounds_for(hiring_round) -> int:
+services\interviews.py:72:def interviews_for(db: Session, application: Application) -> list[Interview]:
+services\interviews.py:82:def next_round_number(interviews: list[Interview], total: int) -> int | None:
+services\interviews.py:100:def parse_ist(text: str) -> datetime:
+services\interviews.py:110:def slot_times(interview: Interview) -> list[datetime]:
+services\interviews.py:117:def booking_link(base_url: str, interview: Interview) -> str:
+services\interviews.py:121:def ist_label(moment: datetime) -> str:
+services\interviews.py:125:def _interview_stage(application: Application, number: int):
+services\interviews.py:180:def _check_time(text: str, now: datetime) -> tuple[datetime | None, str | None]:
+services\interviews.py:195:def check_link(link: str | None) -> str | None:
+services\interviews.py:202:def validate_when(data: InterviewInput, now: datetime):
+services\interviews.py:235:def validate(db: Session, application: Application, data: InterviewInput, now: datetime):
+services\interviews.py:291:def _queue(db: Session, application: Application, key: str, default_subject: str, default_body: str,
+services\interviews.py:297:def _values(interview: Interview, base_url: str) -> dict:
+services\interviews.py:316:def queue_scheduled_email(
+services\interviews.py:338:def schedule_reminders(db: Session, interview: Interview, now: datetime) -> None:
+services\interviews.py:363:def cancel_pending_jobs(db: Session, interview: Interview) -> None:
+services\interviews.py:376:def _event_text(interview: Interview, base_url: str = "") -> tuple[str, str]:
+services\interviews.py:398:def _calendar_failed(db: Session, interview: Interview, error: str) -> None:
+services\interviews.py:433:def sync_calendar(
+services\interviews.py:484:def announce_time(db: Session, interview: Interview, *, base_url: str, actor: User | None,
+services\interviews.py:493:def schedule(
+services\interviews.py:615:def _cancel_unsent_emails(db: Session, interview: Interview) -> None:
+services\interviews.py:632:def cancel(
+services\interviews.py:667:def change_time(
+services\interviews.py:761:def set_meeting_link(
+services\interviews.py:804:def mark_outcome(db: Session, interview: Interview, actor: User, outcome: str,
+services\interviews.py:829:def save_feedback(db: Session, interview: Interview, actor: User, recommendation: str,
+services\interviews.py:882:def feedback_view(interview: Interview, user: User) -> FeedbackView:
+services\interviews.py:911:def card(db: Session, application: Application, user: User, *, base_url: str,
+services\interview_board.py:32:def _when(moment: datetime) -> str:
+services\interview_board.py:36:def _application_options(path):
+services\interview_board.py:41:def _interviews(db: Session, conditions: list, order) -> list[Interview]:
+services\interview_board.py:51:def _row(interview: Interview, label: str, user: User | None, late: bool = False) -> Row:
+services\interview_board.py:59:def upcoming(db: Session, user: User | None = None, now: datetime | None = None) -> list[Row]:
+services\interview_board.py:70:def waiting(db: Session, user: User | None = None, now: datetime | None = None) -> list[Row]:
+services\interview_board.py:80:def reschedule_requests(db: Session, user: User | None = None, now: datetime | None = None) -> list[Row]:
+services\interview_board.py:87:def wrap_up(db: Session, user: User | None = None, now: datetime | None = None) -> list[Row]:
+services\interview_board.py:114:def offers(db: Session, user: User | None = None, now: datetime | None = None) -> list[Row]:
+services\interview_board.py:129:def contracts(db: Session, user: User | None = None, now: datetime | None = None) -> list[Row]:
+services\interview_board.py:152:def all_lists(db: Session, user: User | None = None, now: datetime | None = None) -> dict[str, list[Row]]:
+services\interview_board.py:157:def count_this_week(db: Session, now: datetime | None = None) -> int:
+services\interview_board.py:164:def count_offers_waiting(db: Session) -> int:
+services\interview_portal.py:25:def find(db: Session, token: str) -> Interview | None:
+services\interview_portal.py:31:def state_of(interview: Interview, now: datetime) -> str:
+services\interview_portal.py:41:def open_slots(interview: Interview, now: datetime) -> list[datetime]:
+services\interview_portal.py:45:def can_reschedule(interview: Interview, now: datetime) -> bool:
+services\interview_portal.py:52:def calendar_link(interview: Interview) -> str:
+services\interview_portal.py:65:def _tell_team(db: Session, interview: Interview, *, kind: str, title: str, body: str) -> None:
+services\interview_portal.py:74:def book_slot(db: Session, interview: Interview, slot_value: str, *, base_url: str,
+services\interview_portal.py:99:def request_reschedule(db: Session, interview: Interview, message: str | None,
+services\jobs.py:55:def _queue(db: Session, application, key: str, subject: str, body: str, values: dict, idempotency_key: str) -> bool:
+services\jobs.py:62:def _task_reminder(db: Session, job: ScheduledJob, now: datetime) -> None:
+services\jobs.py:77:def _task_deadline_passed(db: Session, job: ScheduledJob, now: datetime) -> None:
+services\jobs.py:81:def _task_review_overdue(db: Session, job: ScheduledJob, now: datetime) -> None:
+services\jobs.py:96:def _interview_reminder(which: str):
+services\jobs.py:119:def _nothing(db: Session, job: ScheduledJob, now: datetime) -> None:
+services\jobs.py:136:def maybe_daily_summary(db: Session, now: datetime) -> bool:
+services\jobs.py:185:def run_once(db: Session, now: datetime | None = None) -> RunResult:
+services\jobs.py:228:def run_with_lock() -> RunResult | None:
+services\jobs.py:243:async def run_forever(interval_seconds: int = 60) -> None:
+services\lookups.py:44:def list_options(db: Session, category: LookupCategory, active_only: bool = False) -> list[LookupOption]:
+services\lookups.py:53:def _clean_label(db: Session, category: LookupCategory, label: str, current: LookupOption | None = None) -> str:
+services\lookups.py:66:def _snapshot(option: LookupOption) -> dict:
+services\lookups.py:70:def _log(db, actor, action, option, before=None):
+services\lookups.py:75:def add_option(db: Session, category: LookupCategory, label: str, actor: User) -> LookupOption:
+services\lookups.py:85:def rename_option(db: Session, option: LookupOption, label: str, actor: User) -> None:
+services\lookups.py:93:def move_option(db: Session, option: LookupOption, direction: str, actor: User) -> None:
+services\lookups.py:106:def toggle_option(db: Session, option: LookupOption, actor: User) -> None:
+services\lookups.py:114:def ensure_defaults(db: Session) -> int:
+services\mailer.py:36:def _require_director(actor: User) -> None:
+services\mailer.py:43:def sending_state(db: Session) -> dict:
+services\mailer.py:47:def sending_enabled(db: Session) -> bool:
+services\mailer.py:51:def _queued_query():
+services\mailer.py:55:def count_queued(db: Session) -> int:
+services\mailer.py:59:def turn_on(db: Session, actor: User, *, skip_old: bool, now: datetime | None = None) -> int:
+services\mailer.py:76:def turn_off(db: Session, actor: User, now: datetime | None = None) -> None:
+services\mailer.py:85:def _from_address(db: Session) -> str:
+services\mailer.py:90:def build_raw(*, to: str, subject: str, body: str, from_address: str, attachments=()) -> str:
+services\mailer.py:103:def _attachments(db: Session, email: EmailMessage) -> list[tuple[str, bytes, str]]:
+services\mailer.py:113:def _ready_for_retry(email: EmailMessage, now: datetime) -> bool:
+services\mailer.py:120:def send_one(db: Session, email: EmailMessage, client, now: datetime | None = None) -> bool:
+services\mailer.py:153:def send_due(db: Session, *, limit: int = 50, now: datetime | None = None) -> SendResult:
+services\mailer.py:175:def send_test(db: Session, actor: User, to: str) -> None:
+services\mailer.py:191:def retry(db: Session, email: EmailMessage, actor: User) -> None:
+services\mailer.py:201:def cancel(db: Session, email: EmailMessage, actor: User) -> None:
+services\mailer.py:208:def approve(db: Session, emails: list[EmailMessage], actor: User, now: datetime | None = None) -> int:
+services\mailer.py:227:def update_text(db: Session, email: EmailMessage, actor: User, subject: str, body: str) -> None:
+services\mailer.py:243:def list_emails(db: Session, tab: str, limit: int = 200) -> list[EmailMessage]:
+services\mailer.py:251:def counts(db: Session) -> dict[str, int]:
+services\notifications.py:9:def unread_count(db: Session, user: User) -> int:
+services\notifications.py:14:def list_for(db: Session, user: User, limit: int = 50) -> list[Notification]:
+services\notifications.py:19:def mark_read(db: Session, notification: Notification, user: User) -> bool:
+services\notifications.py:29:def mark_all_read(db: Session, user: User) -> None:
+services\offers.py:55:def can_decide(user: User, application: Application) -> bool:
+services\offers.py:60:def _require_director(actor: User) -> None:
+services\offers.py:65:def offers_for(db: Session, application: Application) -> list[Offer]:
+services\offers.py:70:def current_offer(db: Session, application: Application) -> Offer | None:
+services\offers.py:75:def _has_completed_interview(db: Session, application: Application) -> bool:
+services\offers.py:80:def _is_complete(offer: Offer) -> bool:
+services\offers.py:84:def _tell(db: Session, users, *, actor: User | None, kind: str, title: str, body: str, application: Application):
+services\offers.py:91:def _directors(db: Session) -> list[User]:
+services\offers.py:95:def _everyone(db: Session) -> list[User]:
+services\offers.py:99:def _role(application: Application) -> str:
+services\offers.py:105:def _values(offer: Offer) -> dict:
+services\offers.py:119:def offer_text(db: Session, offer: Offer) -> tuple[str, str]:
+services\offers.py:153:def contract_pdf_problem(upload) -> str | None:
+services\offers.py:169:def validate(data: OfferInput, now: datetime):
+services\offers.py:203:def select_candidate(db: Session, application: Application, actor: User, note: str | None = None) -> Offer:
+services\offers.py:236:def save_terms(db: Session, offer: Offer, actor: User, data: OfferInput, now: datetime | None = None, *,
+services\offers.py:264:def submit(db: Session, offer: Offer, actor: User) -> None:
+services\offers.py:278:def approve(db: Session, offer: Offer, actor: User, now: datetime | None = None) -> None:
+services\offers.py:297:def back_to_draft(db: Session, offer: Offer, actor: User) -> None:
+services\offers.py:308:def send(db: Session, offer: Offer, actor: User, now: datetime | None = None) -> None:
+services\offers.py:327:def respond(db: Session, offer: Offer, actor: User, *, accepted: bool, note: str | None = None,
+services\offers.py:371:def withdraw(db: Session, offer: Offer, actor: User, reason: str | None) -> None:
+services\offers.py:402:def card(db: Session, application: Application, user: User, now: datetime | None = None) -> OfferCard:
+services\outbox.py:11:def template_for(db: Session, key: str, role_id: int | None):
+services\outbox.py:22:def queue(db: Session, *, application, key: str, subject: str, body: str, values: dict, idempotency_key: str,
+services\outcomes.py:40:def _label(outcome: O) -> str:
+services\outcomes.py:44:def available_actions(application: Application) -> list[dict]:
+services\outcomes.py:49:def change_outcome(db: Session, application: Application, new_outcome: O, actor: User,
+services\pipeline.py:24:def ordered_stages(hiring_round: HiringRound) -> list[WorkflowStage]:
+services\pipeline.py:28:def _outcome_label(outcome: ApplicationOutcome) -> str:
+services\pipeline.py:34:def move_to_stage(db: Session, application: Application, stage: WorkflowStage,
+services\pipeline.py:57:def next_stage(application: Application) -> WorkflowStage | None:
+services\pipeline.py:68:def describe_change(change: StageChange, stage_names: dict[int, str]) -> str:
+services\pipeline.py:81:def history_for(application: Application) -> list[dict]:
+services\pipeline.py:117:def since_label(moved_at: datetime, now: datetime) -> str:
+services\pipeline.py:123:def _task_badges(db: Session, applications: list[Application], now: datetime) -> dict[int, tuple[str, str]]:
+services\pipeline.py:149:def _interview_badges(db: Session, applications: list[Application], now: datetime) -> dict[int, tuple[str, str]]:
+services\pipeline.py:171:def build_board(db: Session, hiring_round: HiringRound) -> Board:
+services\pipeline.py:212:def neighbours(db: Session, application: Application) -> tuple[int | None, int | None, int, int]:
+services\roles.py:22:def _text(value):
+services\roles.py:27:def _whole_number(value, field, errors, minimum=None, maximum=None):
+services\roles.py:120:def role_snapshot(role: JobRole) -> dict:
+services\roles.py:132:def list_founders(db: Session) -> list[User]:
+services\roles.py:136:def create_role(db: Session, data: RoleInput, actor: User) -> JobRole:
+services\roles.py:154:def list_roles(db: Session, status: RecordStatus | None = None) -> list[RoleRow]:
+services\roles.py:181:def count_by_status(db: Session) -> dict[str, int]:
+services\roles.py:212:def available_actions(role: JobRole) -> list[dict]:
+services\roles.py:231:def change_status(db: Session, role: JobRole, new_status: RecordStatus, actor: User) -> JobRole:
+services\roles.py:249:def role_to_values(role: JobRole) -> dict:
+services\roles.py:272:def update_role(db: Session, role: JobRole, data: RoleInput, actor: User) -> JobRole:
+services\roles.py:293:def duplicate_role(db: Session, source: JobRole, actor: User) -> JobRole:
+services\rounds.py:22:def _date(value, field, errors):
+services\rounds.py:33:def start_of_day_ist(day: date) -> datetime:
+services\rounds.py:37:def end_of_day_ist(day: date) -> datetime:
+services\rounds.py:93:def effective_task_policy(hiring_round: HiringRound) -> TaskPolicy:
+services\rounds.py:97:def effective_interview_rounds(hiring_round: HiringRound) -> int:
+services\rounds.py:101:def default_stages(task_policy: TaskPolicy, interview_rounds: int) -> list[WorkflowStage]:
+services\rounds.py:116:def round_snapshot(hiring_round: HiringRound) -> dict:
+services\rounds.py:130:def create_round(db: Session, role: JobRole, data: RoundInput, actor: User) -> HiringRound:
+services\rounds.py:166:def available_actions(hiring_round: HiringRound) -> list[dict]:
+services\rounds.py:184:def change_status(db: Session, hiring_round: HiringRound, new_status: RecordStatus,
+services\rounds.py:211:def round_to_values(hiring_round: HiringRound) -> dict:
+services\rounds.py:226:def update_round(db: Session, hiring_round: HiringRound, data: RoundInput, actor: User) -> HiringRound:
+services\rounds.py:245:def duplicate_round(db: Session, source: HiringRound, actor: User) -> HiringRound:
+services\rounds.py:273:def auto_close_if_past_deadline(db: Session, hiring_round: HiringRound, now=None) -> bool:
+services\storage.py:33:def looks_like(extension: str, head: bytes) -> bool:
+services\storage.py:38:def extension_of(filename: str) -> str:
+services\storage.py:42:def safe_name(filename: str) -> str:
+services\storage.py:52:def build_path(folder: str, filename: str) -> str:
+services\storage.py:124:def get_store():
+services\storage.py:135:def set_store(store) -> None:
+services\storage.py:143:def save_upload(db, upload, *, folder: str, uploaded_by=None) -> StoredFile:
+services\tasks.py:45:def policy_for(hiring_round) -> TaskPolicy:
+services\tasks.py:50:def task_stage(application: Application):
+services\tasks.py:56:def latest_assignment(db: Session, application: Application) -> TaskAssignment | None:
+services\tasks.py:61:def approved_briefs(db: Session, job_role_id: int) -> list[TaskBrief]:
+services\tasks.py:67:def task_link(base_url: str, assignment: TaskAssignment) -> str:
+services\tasks.py:71:def ist_label(moment: datetime) -> str:
+services\tasks.py:75:def parse_deadline(text: str) -> datetime:
+services\tasks.py:84:def time_left(deadline: datetime, now: datetime) -> tuple[str, bool]:
+services\tasks.py:94:def payment_terms(brief: TaskBrief) -> str | None:
+services\tasks.py:101:def snapshot(brief: TaskBrief) -> dict:
+services\tasks.py:124:def _check_can_give_task(db: Session, application: Application) -> None:
+services\tasks.py:137:def _template(db: Session, key: str, role_id: int):
+services\tasks.py:141:def _queue_invitation(db: Session, application: Application, assignment: TaskAssignment,
+services\tasks.py:156:def schedule_deadline_jobs(db: Session, assignment: TaskAssignment, now: datetime) -> None:
+services\tasks.py:169:def cancel_pending_jobs(db: Session, assignment: TaskAssignment) -> None:
+services\tasks.py:178:def send_task(db: Session, application: Application, brief: TaskBrief, actor: User, *,
+services\tasks.py:214:def skip_task(db: Session, application: Application, actor: User, reason: str | None) -> TaskAssignment:
+services\tasks.py:230:def cancel_task(db: Session, assignment: TaskAssignment, actor: User, reason: str | None) -> None:
+services\tasks.py:264:def panel(db: Session, application: Application, user: User, *, base_url: str,
+services\tasks.py:316:def _queue_update(db: Session, assignment: TaskAssignment, key: str, default_subject: str,
+services\tasks.py:329:def _waiting_extension(assignment: TaskAssignment, actor: User):
+services\tasks.py:340:def approve_extension(db: Session, assignment: TaskAssignment, actor: User, *, base_url: str,
+services\tasks.py:361:def decline_extension(db: Session, assignment: TaskAssignment, actor: User, *, base_url: str,
+services\task_board.py:27:def _with_people():
+services\task_board.py:36:def _title(assignment: TaskAssignment) -> str:
+services\task_board.py:42:def mark_missed(db: Session, now: datetime | None = None) -> int:
+services\task_board.py:71:def to_review(db: Session, now: datetime | None = None) -> list[Row]:
+services\task_board.py:87:def waiting(db: Session, now: datetime | None = None) -> list[Row]:
+services\task_board.py:99:def extension_requests(db: Session, now: datetime | None = None) -> list[Row]:
+services\task_board.py:108:def missed(db: Session, now: datetime | None = None) -> list[Row]:
+services\task_portal.py:49:def find(db: Session, token: str) -> TaskAssignment | None:
+services\task_portal.py:59:def state_of(assignment: TaskAssignment, now: datetime) -> str:
+services\task_portal.py:69:def files_for(db: Session, submission: TaskSubmission) -> list[StoredFile]:
+services\task_portal.py:76:def _file_problem(upload) -> str | None:
+services\task_portal.py:95:def _check(uploads: list, links: list[str], note: str | None) -> dict[str, str]:
+services\task_portal.py:116:def _people_to_tell(db: Session, assignment: TaskAssignment) -> list[User]:
+services\task_portal.py:126:def _queue_receipt(db: Session, assignment: TaskAssignment) -> None:
+services\task_portal.py:136:def submit_work(db: Session, assignment: TaskAssignment, *, uploads: list, links_text: str,
+services\task_portal.py:201:def extension_options(assignment: TaskAssignment) -> list[tuple[int, str]]:
+services\task_portal.py:208:def can_request_extension(assignment: TaskAssignment, now: datetime) -> bool:
+services\task_portal.py:213:def request_extension(db: Session, assignment: TaskAssignment, *, extra_hours: int, reason: str | None,
+services\task_scoring.py:15:def average_score(scores: list[int]) -> Decimal:
+services\task_scoring.py:24:def recommendation_for(average: Decimal) -> TaskRecommendation:
+services\task_scoring.py:32:def build_scorecard(assignment, reviewer, *, understanding, creativity, execution,
+services\workflow.py:19:def ordered_stages(hiring_round: HiringRound) -> list[WorkflowStage]:
+services\workflow.py:23:def _summary(hiring_round: HiringRound) -> list[str]:
+services\workflow.py:27:def _renumber(hiring_round: HiringRound) -> None:
+services\workflow.py:32:def _check_editable(hiring_round: HiringRound) -> None:
+services\workflow.py:37:def _clean_name(hiring_round: HiringRound, name: str, current: WorkflowStage | None = None) -> str:
+services\workflow.py:49:def _parse_type(value: str) -> StageType:
+services\workflow.py:56:def _log(db, hiring_round, actor, action, before):
+services\workflow.py:62:def add_stage(db: Session, hiring_round: HiringRound, name: str, stage_type: str, actor: User) -> WorkflowStage:
+services\workflow.py:84:def update_stage(db: Session, stage: WorkflowStage, name: str, stage_type: str, actor: User) -> WorkflowStage:
+services\workflow.py:97:def move_stage(db: Session, stage: WorkflowStage, direction: str, actor: User) -> None:
+services\workflow.py:111:def stage_in_use(db: Session, stage: WorkflowStage) -> bool:
+services\workflow.py:119:def remove_stage(db: Session, stage: WorkflowStage, actor: User) -> None:
+routes\applications.py:28:def _file_kind(content_type: str) -> str:
+routes\applications.py:35:def _file_item(db: Session, value) -> dict | None:
+routes\applications.py:42:def _group_label(application: Application) -> str:
+routes\applications.py:51:@router.get("/applications/{application_id}", response_class=HTMLResponse)
+routes\applications.py:52:def application_page(application_id: int, request: Request,
+routes\applications.py:101:@router.post("/applications/{application_id}/outcome")
+routes\applications.py:102:def change_outcome(application_id: int, request: Request,
+routes\applications.py:147:@router.post("/applications/{application_id}/whatsapp", response_class=HTMLResponse)
+routes\applications.py:148:def toggle_whatsapp(application_id: int, request: Request,
+routes\applications.py:159:@router.post("/applications/{application_id}/note", response_class=HTMLResponse)
+routes\applications.py:160:def save_note(application_id: int, request: Request, note: str = Form(""),
+routes\applications.py:170:@router.post("/applications/{application_id}/delete-candidate")
+routes\applications.py:171:def delete_candidate(application_id: int, request: Request, confirm: str = Form(""),
+routes\approvals.py:19:def _back(tab: str = "emails") -> RedirectResponse:
+routes\approvals.py:23:def _get_email(db: Session, email_id: int) -> EmailMessage:
+routes\approvals.py:32:@router.get("", response_class=HTMLResponse)
+routes\approvals.py:33:def approvals_page(request: Request, tab: str = "emails", db: Session = Depends(get_db),
+routes\approvals.py:45:@router.get("/count", response_class=HTMLResponse)
+routes\approvals.py:46:def approvals_badge(db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\approvals.py:57:@router.post("/emails/approve")
+routes\approvals.py:58:async def approve_emails(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\approvals.py:78:@router.get("/emails/{email_id}", response_class=HTMLResponse)
+routes\approvals.py:79:def email_page(email_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\approvals.py:85:@router.post("/emails/{email_id}")
+routes\approvals.py:86:def save_email(email_id: int, request: Request, subject: str = Form(""), body: str = Form(""),
+routes\approvals.py:104:@router.post("/emails/{email_id}/cancel")
+routes\approvals.py:105:def cancel_email(email_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\auth.py:26:@router.get("/login", response_class=HTMLResponse)
+routes\auth.py:27:def login_page(request: Request, error: str | None = None):
+routes\auth.py:33:@router.get("/auth/google")
+routes\auth.py:34:async def login_with_google(request: Request):
+routes\auth.py:40:@router.get("/auth/callback", name="auth_callback")
+routes\auth.py:41:async def auth_callback(request: Request):
+routes\auth.py:57:@router.get("/who", response_class=HTMLResponse)
+routes\auth.py:58:def who_page(request: Request, db: Session = Depends(get_db)):
+routes\auth.py:67:@router.post("/who")
+routes\auth.py:68:def pick_person(request: Request, user_id: int = Form(...), db: Session = Depends(get_db)):
+routes\auth.py:78:@router.get("/logout")
+routes\auth.py:79:def logout(request: Request):
+routes\briefs.py:38:def _get_brief(db: Session, brief_id: int) -> TaskBrief:
+routes\briefs.py:45:def _upload(form, name: str):
+routes\briefs.py:51:def _plain(form) -> dict:
+routes\briefs.py:56:def _values_from(brief: TaskBrief) -> dict:
+routes\briefs.py:72:def _form_page(request: Request, db: Session, user: User, *, values: dict, brief: TaskBrief | None = None,
+routes\briefs.py:82:def _detail_page(request: Request, user: User, brief: TaskBrief, *, done: str | None = None,
+routes\briefs.py:100:@router.get("", response_class=HTMLResponse)
+routes\briefs.py:101:def library(request: Request, status: str = "", db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\briefs.py:112:@router.get("/new", response_class=HTMLResponse)
+routes\briefs.py:113:def new_brief(request: Request, role: str = "", db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\briefs.py:117:@router.post("/new")
+routes\briefs.py:118:async def create_brief(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\briefs.py:133:@router.get("/{brief_id}", response_class=HTMLResponse)
+routes\briefs.py:134:def brief_page(brief_id: int, request: Request, done: str | None = None,
+routes\briefs.py:139:@router.get("/{brief_id}/edit", response_class=HTMLResponse)
+routes\briefs.py:140:def edit_brief(brief_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\briefs.py:147:@router.post("/{brief_id}/edit")
+routes\briefs.py:148:async def save_brief(brief_id: int, request: Request, db: Session = Depends(get_db),
+routes\briefs.py:166:@router.post("/{brief_id}/send-back")
+routes\briefs.py:167:async def send_back(brief_id: int, request: Request, db: Session = Depends(get_db),
+routes\briefs.py:179:@router.post("/{brief_id}/{action}")
+routes\briefs.py:180:def brief_action(brief_id: int, action: str, request: Request, back: str = Form(""),
+routes\calendar_settings.py:19:def _back() -> RedirectResponse:
+routes\calendar_settings.py:23:def _not_director(request: Request, user: User) -> RedirectResponse | None:
+routes\calendar_settings.py:32:@router.get("", response_class=HTMLResponse)
+routes\calendar_settings.py:33:def calendar_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\calendar_settings.py:40:@router.get("/connect")
+routes\calendar_settings.py:41:def connect(request: Request, user: User = Depends(current_user)):
+routes\calendar_settings.py:50:@router.get("/callback", name="calendar_callback")
+routes\calendar_settings.py:51:def callback(request: Request, code: str = "", state: str = "", error: str = "",
+routes\calendar_settings.py:70:@router.post("/test")
+routes\calendar_settings.py:71:def test_connection(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\calendar_settings.py:83:@router.post("/disconnect")
+routes\calendar_settings.py:84:def disconnect(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\candidates.py:17:@router.get("/candidates", response_class=HTMLResponse)
+routes\candidates.py:18:def candidates_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\candidates.py:34:@router.get("/candidates/{candidate_id}", response_class=HTMLResponse)
+routes\candidates.py:35:def candidate_profile(candidate_id: int, request: Request,
+routes\candidates.py:55:@router.post("/duplicate-flags/{flag_id}/resolve")
+routes\candidates.py:56:def resolve_duplicate(flag_id: int, request: Request,
+routes\contracts.py:18:def _get(db: Session, contract_id: int) -> Contract:
+routes\contracts.py:25:def _back(contract: Contract) -> RedirectResponse:
+routes\contracts.py:29:def _done(request: Request, contract: Contract, message: str) -> RedirectResponse:
+routes\contracts.py:34:def _failed(request: Request, contract: Contract, message: str) -> RedirectResponse:
+routes\contracts.py:41:@router.post("/{contract_id}/sent")
+routes\contracts.py:42:def mark_sent(contract_id: int, request: Request, note: str = Form(""),
+routes\contracts.py:53:@router.post("/{contract_id}/signed")
+routes\contracts.py:54:async def mark_signed(contract_id: int, request: Request,
+routes\contracts.py:71:@router.post("/{contract_id}/not-needed")
+routes\contracts.py:72:def not_needed(contract_id: int, request: Request, reason: str = Form(""),
+routes\contracts.py:83:@router.post("/{contract_id}/reopen")
+routes\contracts.py:84:def reopen(contract_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\contracts.py:94:@router.post("/{contract_id}/notes")
+routes\contracts.py:95:def save_notes(contract_id: int, request: Request, notes: str = Form(""),
+routes\deps.py:17:def is_signed_in(request: Request) -> bool:
+routes\deps.py:21:def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+routes\deps.py:34:def flash(request: Request, text: str, kind: str = "ok") -> None:
+routes\deps.py:39:def pop_flash(request: Request):
+routes\emails.py:20:def _get(db: Session, email_id: int) -> EmailMessage:
+routes\emails.py:27:def _to_list(tab: str = "queued") -> RedirectResponse:
+routes\emails.py:33:@router.get("", response_class=HTMLResponse)
+routes\emails.py:34:def email_list(request: Request, tab: str = "queued", db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\emails.py:45:@router.get("/{email_id}", response_class=HTMLResponse)
+routes\emails.py:46:def email_page(email_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\emails.py:54:@router.post("/send-now")
+routes\emails.py:55:def send_now(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\emails.py:66:@router.post("/run-jobs")
+routes\emails.py:67:def run_jobs(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\emails.py:75:@router.post("/test")
+routes\emails.py:76:def send_test(request: Request, to: str = Form(""), db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\emails.py:92:@router.post("/sending/on")
+routes\emails.py:93:def sending_on(request: Request, skip_old: str = Form("1"), db: Session = Depends(get_db),
+routes\emails.py:105:@router.post("/sending/off")
+routes\emails.py:106:def sending_off(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\emails.py:119:@router.post("/{email_id}/retry")
+routes\emails.py:120:def retry(email_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\emails.py:132:@router.post("/{email_id}/cancel")
+routes\emails.py:133:def cancel(email_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\email_settings.py:17:def _kind(key: str) -> catalog.EmailKind:
+routes\email_settings.py:24:def _from_form(kind, subject: str, body: str):
+routes\email_settings.py:36:def _edit_page(request: Request, user: User, kind, values: dict, errors=None, status_code=200):
+routes\email_settings.py:45:@router.get("", response_class=HTMLResponse)
+routes\email_settings.py:46:def email_list(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\email_settings.py:52:@router.get("/{key}", response_class=HTMLResponse)
+routes\email_settings.py:53:def edit_email(key: str, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\email_settings.py:60:@router.post("/{key}/preview", response_class=HTMLResponse)
+routes\email_settings.py:61:def preview_email(key: str, request: Request, subject: str = Form(""), body: str = Form(""),
+routes\email_settings.py:77:@router.post("/{key}")
+routes\email_settings.py:78:def save_email(key: str, request: Request, subject: str = Form(""), body: str = Form(""),
+routes\email_settings.py:95:@router.post("/{key}/reset")
+routes\email_settings.py:96:def reset_email(key: str, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\files.py:19:def _get_file(db: Session, file_id: int) -> StoredFile:
+routes\files.py:26:@router.get("/files/{file_id}")
+routes\files.py:27:def open_file(file_id: int, request: Request,
+routes\files.py:41:@router.get("/files/{file_id}/view")
+routes\files.py:42:def view_file(file_id: int, request: Request,
+routes\forms.py:26:def _get(db: Session, model, object_id: int, what: str):
+routes\forms.py:33:def _version_to_show(form, number: int | None) -> FormVersion:
+routes\forms.py:43:def _questions_context(version: FormVersion, error=None, add_values=None) -> dict:
+routes\forms.py:57:def _questions_card(request, version, error=None, add_values=None):
+routes\forms.py:62:def _change(request, db, version, change):
+routes\forms.py:74:@router.post("/rounds/{round_id}/form")
+routes\forms.py:75:def create_form(round_id: int, request: Request,
+routes\forms.py:87:@router.get("/forms/{form_id}", response_class=HTMLResponse)
+routes\forms.py:88:def builder_page(form_id: int, request: Request, version: int | None = None,
+routes\forms.py:114:@router.post("/forms/{form_id}/details")
+routes\forms.py:115:def update_details(form_id: int, request: Request, title: str = Form(""), intro_text: str = Form(""),
+routes\forms.py:128:@router.post("/forms/{form_id}/publish")
+routes\forms.py:129:def publish(form_id: int, request: Request,
+routes\forms.py:146:@router.post("/forms/{form_id}/new-draft")
+routes\forms.py:147:def new_draft(form_id: int, request: Request,
+routes\forms.py:160:@router.post("/forms/{form_id}/discard")
+routes\forms.py:161:def discard(form_id: int, request: Request,
+routes\forms.py:179:@router.post("/form-versions/{version_id}/questions", response_class=HTMLResponse)
+routes\forms.py:180:async def add_question(version_id: int, request: Request,
+routes\forms.py:196:@router.post("/questions/{question_id}/edit", response_class=HTMLResponse)
+routes\forms.py:197:async def edit_question(question_id: int, request: Request,
+routes\forms.py:215:@router.post("/questions/{question_id}/move", response_class=HTMLResponse)
+routes\forms.py:216:def move_question(question_id: int, request: Request, direction: str = Form(...),
+routes\forms.py:223:@router.post("/questions/{question_id}/delete", response_class=HTMLResponse)
+routes\forms.py:224:def delete_question(question_id: int, request: Request,
+routes\forms.py:231:@router.post("/form-versions/{version_id}/portfolio", response_class=HTMLResponse)
+routes\forms.py:232:def restore_portfolio(version_id: int, request: Request,
+routes\forms.py:241:@router.get("/forms/{form_id}/preview", response_class=HTMLResponse)
+routes\forms.py:242:def preview(form_id: int, request: Request, version: int | None = None,
+routes\forms.py:251:@router.post("/forms/{form_id}/close")
+routes\forms.py:252:def close_form(form_id: int, request: Request,
+routes\forms.py:265:@router.post("/forms/{form_id}/reopen")
+routes\forms.py:266:def reopen_form(form_id: int, request: Request,
+routes\interviews.py:21:def _get_application(db: Session, application_id: int) -> Application:
+routes\interviews.py:28:def _get_interview(db: Session, interview_id: int) -> Interview:
+routes\interviews.py:35:def _base_url(request: Request) -> str:
+routes\interviews.py:39:def _back(application_id: int) -> RedirectResponse:
+routes\interviews.py:43:def _form_page(request: Request, db: Session, user: User, application: Application, data: InterviewInput,
+routes\interviews.py:55:@router.get("/applications/{application_id}/interviews/new", response_class=HTMLResponse)
+routes\interviews.py:56:def new_interview(application_id: int, request: Request,
+routes\interviews.py:67:@router.post("/applications/{application_id}/interviews/new")
+routes\interviews.py:68:async def create_interview(application_id: int, request: Request,
+routes\interviews.py:86:@router.post("/interviews/{interview_id}/cancel")
+routes\interviews.py:87:def cancel_interview(interview_id: int, request: Request, reason: str = Form(""),
+routes\interviews.py:100:@router.post("/interviews/{interview_id}/meeting-link")
+routes\interviews.py:101:def save_meeting_link(interview_id: int, request: Request, meeting_link: str = Form(""),
+routes\interviews.py:115:def _change_page(request: Request, user: User, interview: Interview, data: InterviewInput,
+routes\interviews.py:123:@router.get("/interviews/{interview_id}/change", response_class=HTMLResponse)
+routes\interviews.py:124:def change_interview(interview_id: int, request: Request,
+routes\interviews.py:133:@router.post("/interviews/{interview_id}/change")
+routes\interviews.py:134:async def save_interview_time(interview_id: int, request: Request,
+routes\interviews.py:151:@router.post("/interviews/{interview_id}/mark")
+routes\interviews.py:152:def mark_interview(interview_id: int, request: Request, outcome: str = Form(""),
+routes\interviews.py:166:@router.post("/interviews/{interview_id}/feedback")
+routes\interviews.py:167:def save_feedback(interview_id: int, request: Request, recommendation: str = Form(""), notes: str = Form(""),
+routes\interviews.py:181:@router.get("/interviews", response_class=HTMLResponse)
+routes\interviews.py:182:def interview_overview(request: Request, tab: str = "upcoming", mine: str = "",
+routes\interview_portal.py:23:def _get(db: Session, token: str):
+routes\interview_portal.py:30:def _page(request: Request, interview, *, done=None, error=None, values=None, status_code=200):
+routes\interview_portal.py:46:@router.get("/interview/{token}", response_class=HTMLResponse)
+routes\interview_portal.py:47:def interview_page(token: str, request: Request, done: str | None = None, db: Session = Depends(get_db)):
+routes\interview_portal.py:51:@router.post("/interview/{token}/book")
+routes\interview_portal.py:52:def book(token: str, request: Request, slot: str = Form(""), db: Session = Depends(get_db)):
+routes\interview_portal.py:62:@router.post("/interview/{token}/reschedule")
+routes\interview_portal.py:63:def reschedule(token: str, request: Request, message: str = Form(""), db: Session = Depends(get_db)):
+routes\notifications.py:14:@router.get("", response_class=HTMLResponse)
+routes\notifications.py:15:def notifications_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\notifications.py:23:@router.get("/count", response_class=HTMLResponse)
+routes\notifications.py:24:def unread_badge(db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\notifications.py:33:@router.get("/{notification_id}/open")
+routes\notifications.py:34:def open_notification(notification_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\notifications.py:42:@router.post("/read-all")
+routes\notifications.py:43:def read_all(db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\offers.py:30:def _get_offer(db: Session, offer_id: int) -> Offer:
+routes\offers.py:37:def _back(application_id: int) -> RedirectResponse:
+routes\offers.py:41:def _edit_page(request: Request, user: User, offer: Offer, data: OfferInput, errors=None, status_code=200):
+routes\offers.py:48:def _run(action: str, db: Session, offer: Offer, user: User, note: str) -> None:
+routes\offers.py:67:@router.post("/applications/{application_id}/select")
+routes\offers.py:68:def select_candidate(application_id: int, request: Request, note: str = Form(""),
+routes\offers.py:85:@router.get("/offers/{offer_id}/edit", response_class=HTMLResponse)
+routes\offers.py:86:def edit_offer(offer_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\offers.py:94:@router.post("/offers/{offer_id}/edit")
+routes\offers.py:95:async def save_offer(offer_id: int, request: Request, db: Session = Depends(get_db),
+routes\offers.py:120:@router.post("/offers/{offer_id}/{action}")
+routes\offers.py:121:def offer_action(offer_id: int, action: str, request: Request, note: str = Form(""), back: str = Form(""),
+routes\pipeline.py:16:def _board_card(request, db, hiring_round, error=None):
+routes\pipeline.py:22:@router.get("/rounds/{round_id}/pipeline", response_class=HTMLResponse)
+routes\pipeline.py:23:def pipeline_page(round_id: int, request: Request,
+routes\pipeline.py:37:@router.post("/applications/{application_id}/move")
+routes\pipeline.py:38:def move_application(application_id: int, request: Request,
+routes\public.py:19:def render_apply_page(request, hiring_round, version, *, values=None, errors=None, consent_error=None,
+routes\public.py:36:def _find_or_404(db, token):
+routes\public.py:43:def _unavailable(request, hiring_round, reason):
+routes\public.py:49:def _thanks(request, hiring_round, first_name="", email=None):
+routes\public.py:56:def _already_applied(request, hiring_round):
+routes\public.py:62:def _discard_files(result):
+routes\public.py:73:@router.get("/apply/{token}", response_class=HTMLResponse, name="apply_page")
+routes\public.py:74:def apply_page(token: str, request: Request, db: Session = Depends(get_db)):
+routes\public.py:84:@router.post("/apply/{token}", response_class=HTMLResponse)
+routes\public.py:85:async def submit_application(token: str, request: Request, db: Session = Depends(get_db)):
+routes\roles.py:21:def _get_role(db: Session, role_id: int) -> JobRole:
+routes\roles.py:28:def _read_form(form) -> dict:
+routes\roles.py:34:def _form_page(request, db, user, values, errors, *, heading, form_action, submit_label,
+routes\roles.py:46:@router.get("", response_class=HTMLResponse)
+routes\roles.py:47:def roles_page(request: Request, status: str = "all",
+routes\roles.py:60:@router.get("/new", response_class=HTMLResponse)
+routes\roles.py:61:def new_role_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\roles.py:72:@router.post("/new", response_class=HTMLResponse)
+routes\roles.py:73:async def create_role(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\roles.py:88:@router.get("/{role_id}", response_class=HTMLResponse)
+routes\roles.py:89:def role_page(role_id: int, request: Request,
+routes\roles.py:99:@router.post("/{role_id}/status")
+routes\roles.py:100:def change_role_status(role_id: int, request: Request, status: str = Form(...),
+routes\roles.py:120:@router.get("/{role_id}/edit", response_class=HTMLResponse)
+routes\roles.py:121:def edit_role_page(role_id: int, request: Request,
+routes\roles.py:129:@router.post("/{role_id}/edit", response_class=HTMLResponse)
+routes\roles.py:130:async def edit_role(role_id: int, request: Request,
+routes\roles.py:149:@router.post("/{role_id}/duplicate")
+routes\roles.py:150:def duplicate_role(role_id: int, request: Request,
+routes\rounds.py:22:def _get_role(db: Session, role_id: int) -> JobRole:
+routes\rounds.py:29:def _get_round(db: Session, round_id: int) -> HiringRound:
+routes\rounds.py:36:def _get_stage(db: Session, stage_id: int) -> WorkflowStage:
+routes\rounds.py:45:def _new_labels(role):
+routes\rounds.py:50:def _edit_labels(hiring_round):
+routes\rounds.py:55:def _form_page(request, user, role, values, errors, labels, status_code=200):
+routes\rounds.py:61:@router.get("/roles/{role_id}/rounds/new", response_class=HTMLResponse)
+routes\rounds.py:62:def new_round_page(role_id: int, request: Request,
+routes\rounds.py:69:@router.post("/roles/{role_id}/rounds/new", response_class=HTMLResponse)
+routes\rounds.py:70:async def create_round(role_id: int, request: Request,
+routes\rounds.py:86:@router.get("/rounds/{round_id}/edit", response_class=HTMLResponse)
+routes\rounds.py:87:def edit_round_page(round_id: int, request: Request,
+routes\rounds.py:94:@router.post("/rounds/{round_id}/edit", response_class=HTMLResponse)
+routes\rounds.py:95:async def edit_round(round_id: int, request: Request,
+routes\rounds.py:114:@router.get("/rounds/{round_id}", response_class=HTMLResponse)
+routes\rounds.py:115:def round_page(round_id: int, request: Request,
+routes\rounds.py:136:@router.post("/rounds/{round_id}/status")
+routes\rounds.py:137:def change_round_status(round_id: int, request: Request, status: str = Form(...),
+routes\rounds.py:153:def _workflow_card(request, hiring_round, error=None):
+routes\rounds.py:159:def _apply(request, db, hiring_round, change):
+routes\rounds.py:169:@router.post("/rounds/{round_id}/stages", response_class=HTMLResponse)
+routes\rounds.py:170:def add_stage(round_id: int, request: Request, name: str = Form(""), stage_type: str = Form("custom"),
+routes\rounds.py:177:@router.post("/stages/{stage_id}/edit", response_class=HTMLResponse)
+routes\rounds.py:178:def edit_stage(stage_id: int, request: Request, name: str = Form(""), stage_type: str = Form("custom"),
+routes\rounds.py:185:@router.post("/stages/{stage_id}/move", response_class=HTMLResponse)
+routes\rounds.py:186:def move_stage(stage_id: int, request: Request, direction: str = Form(...),
+routes\rounds.py:193:@router.post("/stages/{stage_id}/delete", response_class=HTMLResponse)
+routes\rounds.py:194:def delete_stage(stage_id: int, request: Request,
+routes\rounds.py:205:@router.post("/rounds/{round_id}/duplicate")
+routes\rounds.py:206:def duplicate_round(round_id: int, request: Request,
+routes\settings.py:16:def _category(value: str) -> LookupCategory:
+routes\settings.py:23:def _get_option(db: Session, option_id: int) -> LookupOption:
+routes\settings.py:30:def _item(db: Session, category: LookupCategory) -> dict:
+routes\settings.py:36:def _card(request, db, category, error=None):
+routes\settings.py:41:def _apply(request, db, category, change):
+routes\settings.py:51:@router.get("", response_class=HTMLResponse)
+routes\settings.py:52:def settings_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+routes\settings.py:59:@router.post("/lists/{category}", response_class=HTMLResponse)
+routes\settings.py:60:def add_option(category: str, request: Request, label: str = Form(""),
+routes\settings.py:66:@router.post("/options/{option_id}/rename", response_class=HTMLResponse)
+routes\settings.py:67:def rename_option(option_id: int, request: Request, label: str = Form(""),
+routes\settings.py:73:@router.post("/options/{option_id}/move", response_class=HTMLResponse)
+routes\settings.py:74:def move_option(option_id: int, request: Request, direction: str = Form(...),
+routes\settings.py:80:@router.post("/options/{option_id}/toggle", response_class=HTMLResponse)
+routes\settings.py:81:def toggle_option(option_id: int, request: Request,
+routes\tasks.py:18:def _get_application(db: Session, application_id: int) -> Application:
+routes\tasks.py:25:def _base_url(request: Request) -> str:
+routes\tasks.py:29:def _back(application_id: int) -> RedirectResponse:
+routes\tasks.py:35:@router.post("/applications/{application_id}/task/send")
+routes\tasks.py:36:def send_task(application_id: int, request: Request, brief_id: str = Form(""), deadline: str = Form(""),
+routes\tasks.py:53:@router.post("/applications/{application_id}/task/skip")
+routes\tasks.py:54:def skip_task(application_id: int, request: Request, reason: str = Form(""),
+routes\tasks.py:67:@router.post("/tasks/{assignment_id}/cancel")
+routes\tasks.py:68:def cancel_task(assignment_id: int, request: Request, reason: str = Form(""),
+routes\tasks.py:82:@router.post("/tasks/{assignment_id}/extension/{decision}")
+routes\tasks.py:83:@router.post("/tasks/{assignment_id}/extension/{decision}")
+routes\tasks.py:84:def decide_extension(assignment_id: int, decision: str, request: Request, back: str = Form(""),
+routes\tasks.py:110:@router.get("/tasks", response_class=HTMLResponse)
+routes\tasks.py:111:def task_overview(request: Request, tab: str = "review",
+routes\task_portal.py:26:def _get(db: Session, token: str):
+routes\task_portal.py:33:def _text(value) -> str:
+routes\task_portal.py:37:def _page(request: Request, db: Session, assignment, *, errors=None, values=None, ext_error=None,
+routes\task_portal.py:59:@router.get("/task/{token}", response_class=HTMLResponse)
+routes\task_portal.py:60:def task_page(token: str, request: Request, db: Session = Depends(get_db)):
+routes\task_portal.py:64:@router.post("/task/{token}")
+routes\task_portal.py:65:async def hand_in(token: str, request: Request, db: Session = Depends(get_db)):
+routes\task_portal.py:83:@router.post("/task/{token}/extension")
+routes\task_portal.py:84:async def ask_for_time(token: str, request: Request, db: Session = Depends(get_db)):
+routes\task_portal.py:99:@router.get("/task/{token}/brief")
+routes\task_portal.py:100:def brief_pdf(token: str, db: Session = Depends(get_db)):
+tests\conftest.py:10:def db_session():
+tests\conftest.py:25:def signed_in_client(db_session):
+tests\conftest.py:45:def public_client(db_session):
+tests\conftest.py:61:def memory_storage():
+tests\conftest.py:71:def no_real_calendar():
+tests\factories.py:5:def make_user(db, email="director@test.being"):
+tests\factories.py:12:def make_round(db, title="Graphic Designer", name="Round 1"):
+tests\factories.py:20:def make_published_form(db, hiring_round):
+tests\factories.py:35:def make_application(db, email="cand@test.being"):
+tests\test_applications.py:16:def submit(db, hiring_round, version, overrides=None):
+tests\test_applications.py:87:def _post(client, hiring_round, version, extra=None):
+tests\test_applications.py:93:def _applications(db, hiring_round):
+tests\test_application_page.py:15:def _resume_file_id(application):
+tests\test_application_page.py:20:def _two_in_review(db, founder):
+tests\test_apply.py:19:def live_round(db, founder=None):
+tests\test_apply.py:35:def question(version, key):
+tests\test_apply.py:39:def text_answers(version, overrides=None):
+tests\test_apply.py:51:def upload(name="cv.pdf", content=b"%PDF-1.4 test"):
+tests\test_apply.py:55:def form_data(version, cv=None, overrides=None):
+tests\test_apply.py:61:def check(version, data):
+tests\test_approvals.py:16:def held_email(db, application, n=1):
+tests\test_briefs.py:16:def pdf_upload(name="brief.pdf", data=PDF_BYTES):
+tests\test_briefs.py:20:def brief_form(db, founder, **overrides):
+tests\test_briefs.py:28:def writer(db):
+tests\test_calendar.py:39:def fake_calendar():
+tests\test_calendar.py:45:def scheduled_emails(db, interview):
+tests\test_candidates.py:10:def other_person(name="Test Zorawar Unique", email="zorawar.test@example.com", phone="+91 91234 56789"):
+tests\test_candidates.py:14:def ids(rows):
+tests\test_candidate_delete.py:17:def gone(db, model, row_id):
+tests\test_contracts.py:19:def pdf(name="signed.pdf", data=PDF_BYTES):
+tests\test_contracts.py:23:def hire(db, founder, application):
+tests\test_contracts.py:30:def hired(db):
+tests\test_decision_emails.py:15:def email_of(db, application, key):
+tests\test_email_templates_editor.py:14:def acknowledgement(db, application):
+tests\test_extensions.py:21:def email_with_key(db, assignment, key):
+tests\test_forms_routes.py:9:def _round(db, founder):
+tests\test_forms_routes.py:16:def _form(db, founder):
+tests\test_forms_service.py:15:def setup_form(db, portfolio=True):
+tests\test_forms_service.py:26:def keys(version):
+tests\test_forms_service.py:30:def by_key(version, key):
+tests\test_forms_service.py:34:def custom(**overrides):
+tests\test_interviews.py:16:def in_ist(hours):
+tests\test_interviews.py:21:def form(founder, **overrides):
+tests\test_interviews.py:28:def emails(db, application, key):
+tests\test_interviews.py:33:def jobs(db, interview):
+tests\test_interview_board.py:11:def apps(rows):
+tests\test_interview_feedback.py:18:def panel_of_two(db):
+tests\test_interview_feedback.py:30:def as_if_it_happened(db, interview):
+tests\test_interview_feedback.py:36:def notified(db, user, kind):
+tests\test_interview_portal.py:19:def offered(db):
+tests\test_interview_portal.py:24:def has_notification(db, founder, kind):
+tests\test_jobs.py:17:def job_of(db, target_type, target_id, job_type):
+tests\test_jobs.py:24:def make_due(db, *jobs_to_run):
+tests\test_jobs.py:30:def emails(db, application_id, key):
+tests\test_jobs.py:35:def notified(db, user, kind):
+tests\test_lookups.py:11:def labels(db, category=CHANNEL, active_only=False):
+tests\test_mailer.py:32:def fake_google():
+tests\test_mailer.py:38:def queued_email(db):
+tests\test_models_applications.py:9:def make_candidate(email="cand@test.being"):
+tests\test_models_communication.py:12:def make_email(application, key, **kwargs):
+tests\test_models_roles.py:8:def make_founder(db_session, email="director@test.being"):
+tests\test_offers.py:22:def interviewed(db, founder, application):
+tests\test_offers.py:29:def ready(db):
+tests\test_offers.py:35:def next_week():
+tests\test_offers.py:39:def terms(**overrides):
+tests\test_offers.py:46:def other_founder(db):
+tests\test_offers.py:53:def approved_offer(db, founder, application):
+tests\test_offers.py:60:def offer_email(db, application):
+tests\test_offer_contract.py:17:def pdf(name="contract.pdf", data=PDF_BYTES):
+tests\test_offer_contract.py:21:def offer_with_contract(db):
+tests\test_offer_contract.py:29:def offer_email(db, application):
+tests\test_outcomes.py:13:def a_reason(db):
+tests\test_pipeline.py:15:def setup(db):
+tests\test_profile.py:16:def flagged_pair(db, founder):
+tests\test_roles_routes.py:51:def _make_role(db_session, founder, title="Test Role Page"):
+tests\test_roles_service.py:11:def form(**overrides):
+tests\test_roles_service.py:77:def make_role(db_session, founder, **overrides):
+tests\test_rounds_routes.py:10:def _make_role(db_session, founder):
+tests\test_rounds_routes.py:16:def _make_round(db_session, role, founder, name="Test Page Round"):
+tests\test_rounds_service.py:14:def make_role(db, founder, **overrides):
+tests\test_rounds_service.py:22:def round_form(**overrides):
+tests\test_rounds_service.py:30:def publish_form(db, hiring_round, founder):
+tests\test_rounds_service.py:36:def new_round(db, role, founder, **overrides):
+tests\test_storage.py:9:def pdf_upload(name="My CV (final).PDF", content=b"%PDF-1.4 test"):
+tests\test_tasks.py:20:def make_brief(db, founder, role, approve=True):
+tests\test_tasks.py:29:def setup(db):
+tests\test_tasks.py:36:def jobs_for(db, assignment):
+tests\test_tasks.py:41:def invitation(db, application):
+tests\test_task_board.py:17:def ids(rows):
+tests\test_task_board.py:21:def missed_notes(db, founder):
+tests\test_task_portal.py:18:def sent(db):
+tests\test_workflow_service.py:14:def setup_round(db):
+tests\test_workflow_service.py:24:def names(hiring_round):
+tests\test_workflow_service.py:28:def stage(hiring_round, name):
+tests\__init__.py:5:def make_user(db, email="director@test.being"):
+tests\__init__.py:12:def make_round(db, title="Graphic Designer", name="Round 1"):
+tests\__init__.py:20:def make_published_form(db, hiring_round):

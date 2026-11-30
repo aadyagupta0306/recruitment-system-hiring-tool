@@ -339,7 +339,7 @@ def schedule_reminders(db: Session, interview: Interview, now: datetime) -> None
     """24-hour and 1-hour reminders. Phase 7's job runner sends them."""
     stamp = (
         f"{interview.scheduled_start:%Y%m%d%H%M}:"
-        f"{now:%Y%m%d%H%M%S}"
+        f"{now:%Y%m%d%H%M%S%f}"
     )
 
     for job_type, before in (
@@ -704,7 +704,7 @@ def change_time(
             DEFAULT_INVITE_SUBJECT,
             DEFAULT_INVITE_BODY,
             _values(interview, base_url),
-            idempotency_key=f"{INVITE_KEY}:interview:{interview.id}:{now:%Y%m%d%H%M%S}",
+            idempotency_key=f"{INVITE_KEY}:interview:{interview.id}:{now:%Y%m%d%H%M%S%f}",
             actor=actor,
         )
 
