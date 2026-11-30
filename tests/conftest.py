@@ -1,3 +1,5 @@
+import os
+os.environ["RMS_TESTING"] = "1"  # must come first: tests use the local test database, never Supabase
 import pytest
 from sqlalchemy.orm import Session
 
