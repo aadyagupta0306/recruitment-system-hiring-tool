@@ -30,7 +30,7 @@
       <fieldset>
         <legend class="label">Employment type</legend>
         <div class="flex flex-wrap gap-2">
-          {% for value, label in [("intern", "Intern"), ("freelancer", "Freelancer"), ("full_time", "Full-time")] %}
+          {% for value, label in [("intern", "Intern"), ("freelancer", "Freelancer"), ("part_time", "Part-time"), ("full_time", "Full-time")] %}
             <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3.5 py-2.5 text-sm has-checked:border-ink has-checked:bg-canvas">
               <input type="radio" name="employment_type" value="{{ value }}" class="accent-ink"
                      {% if values.get('employment_type') == value %}checked{% endif %}>

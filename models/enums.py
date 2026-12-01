@@ -12,6 +12,7 @@ class EmploymentType(str, Enum):
     INTERN = "intern"
     FREELANCER = "freelancer"
     FULL_TIME = "full_time"
+    PART_TIME = "part_time"
 
 
 class RecordStatus(str, Enum):

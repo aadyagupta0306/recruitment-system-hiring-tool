@@ -14,7 +14,7 @@
       </legend>
       {% if q.help_text %}<p class="mt-1 text-sm text-muted">{{ q.help_text }}</p>{% endif %}
       <div class="mt-3 flex flex-col gap-2">
-        {% for option in q.options %}
+        {% for option in q.options or [] %}
           <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3.5 py-3 text-sm has-checked:border-ink has-checked:bg-canvas">
             {% if t == "multiple_choice" %}
               <input type="radio" name="{{ name }}" value="{{ option.value }}" class="size-4 accent-ink" {{ req }}
@@ -42,7 +42,7 @@
       {% elif t == "dropdown" %}
         <select id="{{ name }}" name="{{ name }}" class="input" {{ req }} {{ invalid }}>
           <option value="">Choose…</option>
-          {% for option in q.options %}
+          {% for option in q.options or [] %}
             <option value="{{ option.value }}" {% if value == option.value %}selected{% endif %}>{{ option.label }}</option>
           {% endfor %}
         </select>

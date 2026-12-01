@@ -13,7 +13,7 @@ from templating import templates
 
 router = APIRouter()
 
-EMPLOYMENT_LABELS = {"intern": "Internship", "freelancer": "Freelance", "full_time": "Full-time"}
+EMPLOYMENT_LABELS = {"intern": "Internship", "freelancer": "Freelance", "part_time": "Part-time", "full_time": "Full-time"}
 
 
 def render_apply_page(request, hiring_round, version, *, values=None, errors=None, consent_error=None,
