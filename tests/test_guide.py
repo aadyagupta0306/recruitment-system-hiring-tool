@@ -30,3 +30,15 @@ def test_every_page_has_a_help_link(signed_in_client):
     client, _ = signed_in_client
     assert "Help for this page" in client.get("/candidates").text
     assert "Help &amp; guide" in client.get("/").text
+
+def test_every_screenshot_in_the_guide_exists():
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    missing = []
+    for page in (root / "templates" / "guide").glob("*.html"):
+        for name in re.findall(r'g\.step\(\d+,\s*"[^"]*",\s*"([^"]+)"', page.read_text(encoding="utf-8")):
+            if not (root / "static" / "guide" / f"{name}.png").exists():
+                missing.append(f"{page.name}: {name}")
+    assert not missing, f"Screenshots missing (run scripts/screenshots.py): {missing}"

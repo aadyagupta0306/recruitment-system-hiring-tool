@@ -97,7 +97,7 @@ def lookups() -> dict:
 def shots(i: dict) -> list[Shot]:
     return [
         # Getting started
-        Shot("who", "/who"),
+        Shot("who", "/who", part="Who's working"),
         Shot("dashboard", "/"),
         Shot("dashboard-full", "/", full=True),
         Shot("notifications", "/notifications"),
@@ -120,6 +120,8 @@ def shots(i: dict) -> list[Shot]:
         Shot("candidate-profile", f"/candidates/{i['riya_person']}"),
         Shot("application-note", f"/applications/{i['sana']}", part="Note"),
         Shot("application-decision", f"/applications/{i['sana']}", part="Decision"),
+        Shot("application-stage", f"/applications/{i['sana']}", part="Stage"),
+        Shot("application-contact", f"/applications/{i['sana']}", part="Contact"),
         # Trial tasks
         Shot("briefs", "/briefs"),
         Shot("brief-new", "/briefs/new", full=True),
@@ -168,6 +170,10 @@ def shots(i: dict) -> list[Shot]:
         # Privacy
         Shot("delete-candidate", f"/applications/{i['sana']}", part="Delete this candidate",
              click="Delete this candidate"),
+        # Taken last: these change the demo or sign out
+        Shot("share-link", f"/forms/{i['form']}", part="Share"),
+        Shot("form-draft", f"/forms/{i['form']}", click="Edit form (new draft)", full=True),
+        Shot("login", "/logout", part="Sign in"),
     ]
 
 
@@ -217,7 +223,10 @@ def take(only: list[str]) -> None:
                 page.goto(BASE + shot.url, wait_until="networkidle")
                 if shot.click:
                     page.get_by_text(shot.click, exact=False).first.click()
+                    page.wait_for_load_state("networkidle")
                     page.wait_for_timeout(300)
+                if shot.url == "/logout":
+                    signed_in_as = None
                 path = str(OUT / f"{shot.name}.png")
                 if shot.part:
                     target = close_up(page, shot.part)

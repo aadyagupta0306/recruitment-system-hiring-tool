@@ -336,7 +336,7 @@ def queue_scheduled_email(
 
 
 def schedule_reminders(db: Session, interview: Interview, now: datetime) -> None:
-    """24-hour and 1-hour reminders. Phase 7's job runner sends them."""
+    """24-hour and 1-hour reminders.  Job runner sends them."""
     stamp = (
         f"{interview.scheduled_start:%Y%m%d%H%M}:"
         f"{now:%Y%m%d%H%M%S%f}"

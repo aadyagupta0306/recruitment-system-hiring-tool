@@ -117,7 +117,7 @@ def _values(offer: Offer) -> dict:
 
 
 def offer_text(db: Session, offer: Offer) -> tuple[str, str]:
-    """(subject, body) using the role's or default 'offer_letter' template, if one is set up in Phase 7."""
+    """(subject, body) using the role's or default 'offer_letter' template."""
     values = _values(offer)
     template = task_service._template(db, OFFER_KEY, offer.application.hiring_round.job_role_id)
     try:

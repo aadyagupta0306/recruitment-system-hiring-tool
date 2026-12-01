@@ -1,0 +1,90 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.task("overview", "The whole hiring flow", "Read this once. Every other page in the guide is one part of this.") %}
+  {% set stages = [
+    ("1", "Applies", "roles-and-rounds#share-link",
+      "Shares the apply link on Instagram, LinkedIn, etc.",
+      "Fills in the form on their phone and ticks the privacy box.",
+      "Sends “We've received your application” right away."),
+    ("2", "Review & shortlist", "reviewing",
+      "Reads the application, adds a note, moves them to Shortlisted or rejects.",
+      "Nothing yet.",
+      "Warns you if anyone has waited longer than you promised."),
+    ("3", "Trial task", "tasks",
+      "Picks an approved brief and clicks Send task. Reviews the work.",
+      "Gets an email with a private task page. Submits there, or asks for more time.",
+      "Reminds them before the deadline, flags a missed deadline, nudges you if work sits unreviewed."),
+    ("4", "Interview", "interviews",
+      "Offers 2–5 time slots, or sets a fixed time. Gives feedback afterwards.",
+      "Picks a slot on their own page, gets a calendar invite with a Meet link.",
+      "Reminds them 24 hours and 1 hour before, and tells info@ the interview is set."),
+    ("5", "Offer", "offers",
+      "Selects them, writes the offer, attaches the contract. 🔒 Hiring Director approves.",
+      "Gets the offer by email with the contract attached.",
+      "Sends the offer once approved."),
+    ("6", "Hired 🎉", "offers#response",
+      "Records “accepted”, then uploads the signed contract.",
+      "Signs and returns the contract.",
+      "Tells info@ and every founder that someone was hired."),
+  ] %}
+  <ol class="flex flex-col gap-3">
+    {% for n, name, link, you, them, auto in stages %}
+      <li class="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+        <a href="/help/{{ link }}" class="flex items-center justify-between gap-3 bg-ink px-4 py-2.5 text-white hover:bg-neutral-800">
+          <span class="flex items-center gap-3">
+            <span class="flex size-6 items-center justify-center rounded-full bg-white text-xs font-bold text-ink">{{ n }}</span>
+            <span class="font-semibold">{{ name }}</span>
+          </span>
+          <span class="text-xs text-neutral-300">How it works →</span>
+        </a>
+        <div class="grid gap-px bg-neutral-100 text-sm sm:grid-cols-3">
+          <div class="bg-white px-4 py-3"><p class="text-xs font-semibold uppercase tracking-wide text-muted">You</p><p class="mt-1">{{ you }}</p></div>
+          <div class="bg-white px-4 py-3"><p class="text-xs font-semibold uppercase tracking-wide text-muted">👤 The candidate</p><p class="mt-1">{{ them }}</p></div>
+          <div class="bg-white px-4 py-3"><p class="text-xs font-semibold uppercase tracking-wide text-muted">⚙️ Automatic</p><p class="mt-1">{{ auto }}</p></div>
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+
+  {% call g.box("tip") %}
+    <p>At <strong>any</strong> step you can <a class="underline" href="/help/decisions#reject">reject</a> someone or move them to the <a class="underline" href="/help/decisions#talent-pool">talent pool</a>. The kind email that goes with it waits in Approvals first.</p>
+  {% endcall %}
+
+  {% call g.steps() %}
+    {% call g.step(1, "The board shows where everyone is", "pipeline", "The pipeline board for one round") %}
+      <p>Every round has a board with one column per stage: <strong>Review → Shortlisted → Trial task → Interview → Decision</strong>. Each person is a card you move along. Badges like {{ g.ui("Task missed") }} tell you what needs attention.</p>
+      <p>You can rename, add or reorder stages for a round. See <a class="underline" href="/help/roles-and-rounds#open-round">Open a hiring round</a>.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("statuses", "Where someone can end up", "When you want to know what “On hold” or “Withdrawn” means.") %}
+  <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white text-sm">
+    <table class="w-full">
+      <tbody class="divide-y divide-neutral-100">
+        <tr><td class="w-36 px-4 py-2.5 font-medium">Active</td><td class="px-4 py-2.5 text-ink/70">Still in the process, on the board.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">On hold</td><td class="px-4 py-2.5 text-ink/70">Paused. Stays on the board, but can't be moved until you reactivate them.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">Rejected</td><td class="px-4 py-2.5 text-ink/70">Not going ahead. Leaves the board. You pick a reason.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">Talent pool</td><td class="px-4 py-2.5 text-ink/70">Not this time, but you'd like to come back to them. Leaves the board.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">Withdrawn</td><td class="px-4 py-2.5 text-ink/70">They pulled out themselves.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">Hired</td><td class="px-4 py-2.5 text-ink/70">Accepted the offer. 🎉</td></tr>
+      </tbody>
+    </table>
+  </div>
+{% endcall %}
+
+{% call g.task("who-does-what", "What only the Hiring Director can do", "When something says “Waiting for the Hiring Director”.") %}
+  <p class="text-[15px] leading-relaxed">Any founder can do almost everything. These few things need the 🔒 Hiring Director, and most of them collect in <a class="underline" href="/help/approvals">Approvals</a>:</p>
+  <ul class="flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
+    <li>Opening, pausing and closing roles and rounds</li>
+    <li>Approving task briefs, offers and extension requests</li>
+    <li>Approving emails that are set to “check first” (like rejections)</li>
+    <li>Skipping a trial task when the round says it's required</li>
+    <li>Turning email sending on or off, changing email wording, and connecting Google Calendar</li>
+    <li>Deleting a candidate completely</li>
+  </ul>
+{% endcall %}
+
+{% endblock %}

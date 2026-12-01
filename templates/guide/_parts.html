@@ -30,11 +30,14 @@
 {%- endmacro %}
 
 {# A screenshot. Click to open it full size. Shows a placeholder until the screenshot exists. #}
+{# A screenshot at a comfortable size. Tall ones are cut off; click to open it full size. #}
 {% macro screenshot(name, caption) -%}
-<figure class="mt-4">
+{% set phone = name.startswith(("apply-form", "task-portal", "interview-portal")) %}
+<figure class="mt-4 {{ 'max-w-68' if phone else 'max-w-2xl' }}">
   <a href="/static/guide/{{ name }}.png" target="_blank" title="Open full size"
      class="block overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:shadow-md">
-    <img src="/static/guide/{{ name }}.png" alt="{{ caption }}" loading="lazy" class="block w-full"
+    <img src="/static/guide/{{ name }}.png" srcset="/static/guide/{{ name }}.png {{ '2x' if phone else '1.5x' }}"
+         alt="{{ caption }}" loading="lazy" class="block h-auto max-h-120 max-w-full object-cover object-top"
          onerror="const f = this.closest('figure'); f.querySelector('a').hidden = true; f.querySelector('[data-missing]').hidden = false;">
   </a>
   <div data-missing hidden

@@ -1,0 +1,81 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.task("sign-in", "Sign in and pick who's working", "Every time you open the RMS on a new device, or after signing out.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open the RMS and sign in with Google", "login") %}
+      <p>Go to <strong>being-rms.onrender.com</strong> and click {{ g.ui("Continue with Google") }}.</p>
+      <p>Choose the <strong>info@beingcompany.in</strong> account. It's the only account the RMS lets in, so all four founders use it.</p>
+    {% endcall %}
+    {% call g.step(2, "Click your own name", "who") %}
+      <p>On <strong>Who's working?</strong>, pick yourself. Everything you do from now on (moves, notes, approvals, emails) is recorded under your name.</p>
+      <p>The person marked {{ g.ui("Hiring Director") }} can approve things the others can't. Each guide page shows a 🔒 wherever that matters.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>You stay signed in for 7 days on the same browser. Before you start, glance at the bottom-left of the sidebar and check that the name there is yours.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("dashboard", "Read the dashboard", "First thing every day. It tells you what needs you, so you don't have to go hunting.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Start with the nine boxes at the top", "dashboard-full", "The dashboard, top to bottom") %}
+      <p>Each box is a count of something waiting. Anything above <strong>0</strong> usually means someone should act today. <strong>Click any box</strong> to open that list.</p>
+      <div class="mt-1 overflow-hidden rounded-xl border border-neutral-200 bg-white text-sm">
+        <table class="w-full">
+          <tbody class="divide-y divide-neutral-100">
+            <tr><td class="w-48 px-4 py-2.5 font-medium">New applications</td><td class="px-4 py-2.5 text-ink/70">Everyone who applied in the last 7 days.</td></tr>
+            <tr><td class="px-4 py-2.5 font-medium">Awaiting review</td><td class="px-4 py-2.5 text-ink/70">Applications nobody has acted on yet, and whether anyone has waited longer than you promised to reply.</td></tr>
+            <tr><td class="px-4 py-2.5 font-medium">Possible duplicates</td><td class="px-4 py-2.5 text-ink/70">Same phone number, different email. Could be one person applying twice. <a class="underline" href="/help/reviewing#duplicates">How to handle it</a></td></tr>
+            <tr><td class="px-4 py-2.5 font-medium">Tasks to review</td><td class="px-4 py-2.5 text-ink/70">Trial tasks that were submitted and are waiting for a founder to look at them.</td></tr>
+            <tr><td class="px-4 py-2.5 font-medium">Extension requests</td><td class="px-4 py-2.5 text-ink/70">Candidates asking for more time on their task. 🔒 Hiring Director decides.</td></tr>
+            <tr><td class="px-4 py-2.5 font-medium">Interviews this week</td><td class="px-4 py-2.5 text-ink/70">Interviews booked in the next 7 days.</td></tr>
+            <tr><td class="px-4 py-2.5 font-medium">Offers awaiting approval</td><td class="px-4 py-2.5 text-ink/70">Offers written and waiting for the Hiring Director's OK.</td></tr>
+            <tr><td class="px-4 py-2.5 font-medium">Contracts to finish</td><td class="px-4 py-2.5 text-ink/70">People who accepted, but whose signed contract isn't in yet.</td></tr>
+            <tr><td class="px-4 py-2.5 font-medium">Emails queued</td><td class="px-4 py-2.5 text-ink/70">Emails ready to go out. If this keeps growing, check that <a class="underline" href="/help/emails#switch">email sending is on</a>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    {% endcall %}
+    {% call g.step(2, "Then look at “Waiting for a reply”") %}
+      <p>Everyone still waiting to hear from you, <strong>oldest first</strong>. Click a name to open their application. Work from the top down.</p>
+    {% endcall %}
+    {% call g.step(3, "Check “Open rounds”") %}
+      <p>Every live hiring round with how many people sit in each stage, and when it closes. Click a round to open its board. It's the quickest way to see where a round is stuck.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>The {{ g.ui("New hiring round") }} button at the top right takes you to Job roles, where you pick the role and start its next round. See <a class="underline" href="/help/roles-and-rounds#open-round">Open a hiring round</a>.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("notifications", "Check notifications", "When the red number next to Notifications in the sidebar goes up.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Click Notifications in the sidebar", "notifications") %}
+      <p>Unread ones have a red dot. Each tells you what happened, to whom, and when.</p>
+    {% endcall %}
+    {% call g.step(2, "Click one to go straight to it") %}
+      <p>It opens the candidate or task it's about, and marks itself as read.</p>
+    {% endcall %}
+    {% call g.step(3, "Clear the rest") %}
+      <p>{{ g.ui("Mark all as read") }} clears the red number once you've seen everything.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>You get a notification when someone submits a task, asks for more time, misses a deadline, books or asks to move an interview, has applied before, accepts or declines an offer, and when an email fails to send.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("switch", "Switch to another founder", "When someone else takes over the same laptop, so their work is recorded under their name.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Click “Switch person” at the bottom of the sidebar") %}
+      <p>You're taken back to <strong>Who's working?</strong>. Pick the right name.</p>
+    {% endcall %}
+    {% call g.step(2, "Or sign out completely") %}
+      <p>{{ g.ui("Sign out") }} logs the browser out of the RMS. Do this on any laptop that isn't yours.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

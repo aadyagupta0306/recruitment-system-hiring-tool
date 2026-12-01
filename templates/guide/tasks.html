@@ -1,0 +1,133 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.box("tip") %}
+  <p><strong>How trial tasks work:</strong> you write a <strong>brief</strong> once per role and the Hiring Director approves it. After that, sending it to anyone takes one click. Each candidate gets their own private task page to read the brief and submit their work.</p>
+{% endcall %}
+
+{% call g.task("briefs", "Write or upload a task brief", "Once per role, before you send anyone a task. Reuse it for every round after.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Go to the brief library", "briefs", "The task brief library") %}
+      <p>{{ g.go("Trial tasks", "Brief library") }}. Briefs are grouped by role. Only <strong>Approved</strong> ones can be sent. Click {{ g.ui("New brief") }}.</p>
+    {% endcall %}
+    {% call g.step(2, "Fill in the basics", "brief-new", "The New task brief form") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Job role</strong> and a clear <strong>title</strong>, e.g. “Instagram carousel for a coffee brand”.</li>
+        <li><strong>Time allowed (hours):</strong> 48 means two days. The deadline is set automatically when you send it.</li>
+        <li><strong>What to submit:</strong> short and exact, e.g. “3 posts as PNG, plus captions in a doc”. Candidates see this on their page.</li>
+      </ul>
+    {% endcall %}
+    {% call g.step(3, "Add the instructions, in one of two ways") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>{{ g.ui("Upload a PDF") }}: write it in Google Docs, then File → Download → PDF, and upload it here.</li>
+        <li>{{ g.ui("Write it here") }}: type the brief, format and judging criteria straight into the RMS.</li>
+      </ul>
+      <p>Add <strong>reference links</strong> (moodboards, logos, Drive folders) if useful. Set Drive sharing to “Anyone with the link can view”.</p>
+    {% endcall %}
+    {% call g.step(4, "Payment and contact, then save") %}
+      <p>If the task uses <strong>real client work, it must be paid</strong>. The RMS won't let you save it otherwise. Pick a contact person for questions if you like, then click {{ g.ui("Save brief") }} and send it for approval.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("warning") %}
+    <p>Editing an approved brief sends it back to draft, so it needs approving again. Tasks already sent aren't affected: each candidate keeps the version they received.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("approve-brief", "Approve a task brief", "When a founder has written a brief and sent it for approval.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open it from Approvals or the brief library", "brief-page", "A brief's page") %}
+      <p>{{ g.go("Approvals", "Task briefs") }} lists every brief waiting. Open one, read it as a candidate would, and approve it. Or send it back with a note saying what to change.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("send-task", "Send a trial task", "When someone passes review and the round has a trial task.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "On their page, find the Trial task box", "task-send", "The Trial task box, before sending") %}
+      <p>Pick the <strong>brief to send</strong>. Leave <strong>Deadline</strong> empty to use the brief's time allowed, counted from now, or set your own date and time (India time).</p>
+    {% endcall %}
+    {% call g.step(2, "Click “Send task”", "task-sent", "The Trial task box, once sent") %}
+      <p>The box now shows <strong>Waiting for work</strong>, the deadline, how long is left, and their <strong>private task link</strong>, with {{ g.ui("Copy link") }} and {{ g.ui("Send on WhatsApp") }} buttons.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>They move to the <strong>Trial task</strong> stage, get an email with their private link, and get a reminder before the deadline.</p>
+  {% endcall %}
+  {% call g.box("candidate") %}
+    <p>Their own page with the deadline, the full brief, what to submit, and a place to upload up to 5 files or paste links. They can submit <strong>once</strong>, and they can ask for more time once.</p>
+  {% endcall %}
+  {% call g.steps() %}
+    {% call g.step(3, "What their task page looks like", "task-portal", "The candidate's task page, on a phone") %}{% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("skip-task", "Skip the task for someone", "When someone has already proven themselves, e.g. a strong portfolio or a referral.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Click “Skip the task for this applicant” in the Trial task box") %}
+      <p>Write a short reason (“Referred by a client”). It's saved in their history. Then set up the interview as normal.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("director") %}
+    <p>If the round's trial task is <strong>Required</strong>, only the Hiring Director can skip it.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("extensions", "Handle an extension request", "When a candidate asks for more time. You'll get a notification.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Find the request", "tasks-extensions", "Trial tasks → Extension requests") %}
+      <p>It shows in three places: {{ g.go("Trial tasks", "Extension requests") }}, {{ g.go("Approvals", "Extension requests") }}, and the candidate's Trial task box. You'll see how much more time they want, and why.</p>
+    {% endcall %}
+    {% call g.step(2, "Approve or decline") %}
+      <p>{{ g.ui("Approve") }} moves their deadline. {{ g.ui("Decline") }} keeps the original one.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>They get an email with your answer, and their task page updates. Until you decide, the original deadline still applies, and their page tells them so.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("review-work", "Review submitted work", "When work comes in. You'll get a notification, and the dashboard shows Tasks to review.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open Trial tasks → To review", "tasks-review", "Work waiting for review") %}
+      <p>Click {{ g.ui("Review") }} next to the person.</p>
+    {% endcall %}
+    {% call g.step(2, "Look at the work", "task-submitted", "Submitted work in the Trial task box") %}
+      <p>Their files and links are under <strong>Submitted work</strong> in the Trial task box.</p>
+    {% endcall %}
+    {% call g.step(3, "Write your verdict and move them on") %}
+      <p>Write one line in the <strong>Note</strong> (“Great typography, weak captions”), then set up their interview, or <a class="underline" href="/help/decisions#reject">reject</a> them, or move them to the <a class="underline" href="/help/decisions#talent-pool">talent pool</a>. They leave the To review list once they're out of the Trial task stage.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>If submitted work sits unreviewed for 2 days, the RMS reminds you with a notification.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("missed", "When someone misses the deadline", "When the deadline passes with nothing submitted.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "They show under Missed deadline", "tasks-missed", "Trial tasks → Missed deadline") %}
+      <p>Click {{ g.ui("Open") }} to go to their page. Then either:</p>
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><a class="underline" href="/help/decisions#reject">Reject</a> them, using the reason “Task not submitted”, or</li>
+        <li>give them another chance: <a class="underline" href="#cancel-task">cancel the task</a> and send it again with a new deadline.</li>
+      </ul>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>The RMS gives a 15-minute grace period after the deadline, then marks the task as missed, adds a {{ g.ui("Task missed") }} badge on the board, and notifies you. Nobody is rejected automatically: that's always a founder's call.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("cancel-task", "Cancel a task", "When you sent the wrong brief, or want to resend with a new deadline.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Click “Cancel this task” at the bottom of the Trial task box") %}
+      <p>Give a short reason. Their task link stops working.</p>
+    {% endcall %}
+    {% call g.step(2, "Send it again") %}
+      <p>The Trial task box goes back to its starting state, so you can pick a brief and a new deadline and click {{ g.ui("Send task") }}.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

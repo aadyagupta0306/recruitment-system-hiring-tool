@@ -154,7 +154,7 @@ def _queue_invitation(db: Session, application: Application, assignment: TaskAss
 
 
 def schedule_deadline_jobs(db: Session, assignment: TaskAssignment, now: datetime) -> None:
-    """The 6-hours-before reminder and the deadline-passed check. Phase 7 runs them."""
+    """The 6-hours-before reminder and the deadline-passed check."""
     deadline = assignment.current_deadline
     stamp = deadline.strftime("%Y%m%d%H%M")  # a new deadline (after an extension) gets new jobs
     jobs = [(JobType.TASK_DEADLINE_PASSED, deadline)]

@@ -1,0 +1,115 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.box("tip") %}
+  <p><strong>Role vs round, in one line:</strong> a <strong>role</strong> is the job (e.g. Graphic Designer), set up once. A <strong>round</strong> is one batch of hiring for it (e.g. “Dec 2026”), with its own dates, form and board. Next time you hire a designer, you open a new round for the same role.</p>
+{% endcall %}
+
+{% call g.task("create-role", "Create a job role", "The first time you hire for a kind of job. You only do this once per job.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Go to Job roles and click “New role”", "roles") %}
+      <p>{{ g.go("Job roles") }} lists every role, with how many open rounds and applicants each has.</p>
+    {% endcall %}
+    {% call g.step(2, "Fill in the form", "role-new", "The New role form") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Basics:</strong> the title, Intern / Freelancer / Full-time, and the <strong>role owner</strong>, the founder who reviews applications, writes the task brief and runs round 1.</li>
+        <li><strong>What the role involves</strong> and <strong>Pay budget:</strong> for your own reference. Fill in what you know.</li>
+        <li><strong>Hiring defaults:</strong> whether there's a trial task, and how many interview rounds. Every round starts with these.</li>
+        <li><strong>Internal notes:</strong> only founders ever see these.</li>
+      </ul>
+      <p>Click {{ g.ui("Create role") }}.</p>
+    {% endcall %}
+    {% call g.step(3, "Open the role", "role-page", "A role's page") %}
+      <p>A new role is saved as a <strong>draft</strong>, so nothing is visible to candidates yet. In the <strong>Status</strong> box, the 🔒 Hiring Director clicks {{ g.ui("Open") }}. Now you can run hiring rounds for it.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p><strong>Trial task options:</strong> <em>Required</em> means everyone does one (only the Hiring Director can skip it for someone). <em>Optional</em> means you decide per person. <em>Not applicable</em> means no task for this role.</p>
+    <p>{{ g.ui("Duplicate") }} on a role's page copies it, which is handy for a similar job.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("open-round", "Open a hiring round", "Whenever you start hiring for a role, e.g. every month or every season.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "On the role's page, click “New hiring round”") %}
+      <p>It's in the <strong>Hiring rounds</strong> box. (The dashboard's {{ g.ui("New hiring round") }} button brings you to Job roles to pick the role first.)</p>
+    {% endcall %}
+    {% call g.step(2, "Name it and set the dates", "round-new", "The New hiring round form") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Round name:</strong> something you'll recognise, like “Dec 2026”.</li>
+        <li><strong>Opens on / Closes on:</strong> applications are accepted between these dates. It closes at 11:59 pm India time.</li>
+        <li><strong>Reply within (working days):</strong> your promise to candidates. It's shown on the form, and the dashboard warns you if you're late.</li>
+        <li><strong>Hiring process:</strong> leave it as “Same as role” unless this round is different.</li>
+      </ul>
+      <p>Click {{ g.ui("Create round") }}.</p>
+    {% endcall %}
+    {% call g.step(3, "Check the workflow, then open the round", "round-page", "A round's page") %}
+      <p>The <strong>Workflow</strong> box shows the stages everyone moves through. You can:</p>
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>Rename a stage: {{ g.ui("Rename or change type") }}</li>
+        <li>Reorder with the ↑ ↓ arrows, or {{ g.ui("Remove") }} a stage nobody is in</li>
+        <li>Add one, e.g. “Portfolio call”, with {{ g.ui("Add stage") }}. New stages go just before Decision.</li>
+      </ul>
+      <p>When it looks right, the 🔒 Hiring Director clicks {{ g.ui("Open") }} in the <strong>Status</strong> box.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>For the next batch, use {{ g.ui("Duplicate") }} on an old round's page instead of starting from scratch.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("apply-form", "Build and publish the apply form", "Once per round, before you share the link.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open the form builder") %}
+      <p>On the round's page, the <strong>Settings</strong> box has <strong>Application form</strong>. Open the form builder from there.</p>
+    {% endcall %}
+    {% call g.step(2, "The must-have questions are already there", "form-draft", "The form while it's a draft") %}
+      <p>Name, email, phone, CV, portfolio, expected pay, and where they heard about you are marked {{ g.ui("Always asked") }}. The RMS needs them, so they can't be removed. (Portfolio can be, if the role doesn't need one.)</p>
+    {% endcall %}
+    {% call g.step(3, "Add your own questions") %}
+      <p>For example, “Which tools do you use?” or “Why BEING.?”. Pick a type: short answer, paragraph, multiple choice, checkboxes, dropdown, link, file upload, date, number and so on. Mark it required or not, and use the arrows to order them.</p>
+      <p>Under <strong>Form details</strong>, add a title and a short intro. Both show at the top of the form.</p>
+    {% endcall %}
+    {% call g.step(4, "Preview, then publish") %}
+      <p>Use {{ g.ui("Preview") }} to see exactly what candidates will see, then publish. The form becomes <strong>Live (v1)</strong>.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p><strong>Need to change a live form?</strong> Click {{ g.ui("Edit form (new draft)") }}, make your changes, and publish again as v2. Published versions never change, so everyone's past answers stay exactly as they saw them.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("share-link", "Share the apply link", "When the form is live and you're ready for applications.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Copy the link from the Share box", "share-link", "The Share box in the form builder") %}
+      <p>In the form builder, click {{ g.ui("Copy") }} next to <strong>Public link</strong>. If it says <span class="font-medium text-ok">Accepting applications now</span>, you're good to go.</p>
+      <p>Paste it in your Instagram bio or story, LinkedIn post, WhatsApp groups, placement cell emails, anywhere.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("warning") %}
+    <p>The link only accepts applications when <strong>all four</strong> are true: the role is Open, the round is Open, the form is published, and today is between the round's open and close dates. If one is missing, the Share box tells you which.</p>
+  {% endcall %}
+  {% call g.box("candidate") %}
+    <p>A clean form that works well on a phone, with the reply promise and closing date at the top. They must tick the privacy box to submit. Right after, they see a thank-you page and get a “We've received your application” email.</p>
+  {% endcall %}
+  {% call g.steps() %}
+    {% call g.step(2, "What the form looks like on their phone", "apply-form", "The apply form, as candidates see it") %}{% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("close-round", "Pause or close a round", "When you have enough applicants, or hiring is done.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Use the Status box on the round's page (🔒 Hiring Director)") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>{{ g.ui("Pause") }} stops new applications for now. Nothing is deleted, and you can open it again.</li>
+        <li>{{ g.ui("Close") }} means the round is done. You can still reopen it any time, and reviewing carries on.</li>
+      </ul>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>A round closes by itself after its <strong>Closes on</strong> date. People already in it carry on as normal. Closing only stops <em>new</em> applications.</p>
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

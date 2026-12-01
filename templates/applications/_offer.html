@@ -54,13 +54,13 @@
       <p class="mt-2 text-xs text-muted">Waiting for the Hiring Director to approve it.</p>
     {% endif %}
 
-    {# ---------- The offer text, to send yourself until Phase 7 ---------- #}
+    {# ---------- The offer text, to send yourself ---------- #}
     {% if c.body %}
       <div class="mt-4 rounded-lg bg-canvas p-3">
         <div class="text-xs text-muted">Subject: {{ c.subject }}</div>
         <textarea readonly rows="9" class="input mt-2 bg-paper text-xs" aria-label="Offer text">{{ c.body }}</textarea>
         <button type="button" class="btn-secondary mt-2" data-copy="{{ c.body }}" onclick="copyTaskLink(this)">Copy offer text</button>
-        <p class="mt-2 text-xs text-muted">Until emails start in Phase 7, send this from info@beingcompany.in yourself.</p>
+        <p class="mt-2 text-xs text-muted">The invitation email goes out automatically. You can also share this link yourself, e.g. on WhatsApp.</p>
       </div>
     {% endif %}
 

@@ -12,7 +12,7 @@ ALLOWED_CHANGES = {
     O.REJECTED: [O.ACTIVE, O.TALENT_POOL],
     O.WITHDRAWN: [O.ACTIVE],
     O.TALENT_POOL: [O.ACTIVE],
-    O.HIRED: [],  # set by accepting an offer (Phase 6), never by hand
+    O.HIRED: [],  # set by accepting an offer, never by hand
 }
 
 ACTION_LABELS = {
@@ -22,7 +22,7 @@ ACTION_LABELS = {
 ACTION_HINTS = {
     O.ACTIVE: "Back on the board, in the same stage.",
     O.ON_HOLD: "Stays on the board, but can't be moved until reactivated.",
-    O.REJECTED: "Leaves the board. The rejection email goes out after approval (Phase 7).",
+    O.REJECTED: "Leaves the board. If you tick 'Send them an email', it waits in Approvals first.",
     O.WITHDRAWN: "The candidate pulled out.",
     O.TALENT_POOL: "Not for this round, but worth keeping in mind for future roles.",
 }
@@ -50,7 +50,7 @@ def change_outcome(db: Session, application: Application, new_outcome: O, actor:
                    *, reason_id: int | None = None, note: str | None = None) -> None:
     name = application.candidate.full_name
     if new_outcome == O.HIRED:
-        raise OutcomeError("Candidates are marked hired when they accept an offer, which is built in Phase 6.")
+        raise OutcomeError("Candidates are marked hired when they accept an offer")
     if new_outcome not in ALLOWED_CHANGES[application.outcome]:
         raise OutcomeError(f"{name} is {_label(application.outcome)}, so that change isn't available.")
 

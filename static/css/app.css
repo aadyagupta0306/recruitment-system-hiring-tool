@@ -508,6 +508,10 @@
     width: calc(var(--spacing) * 5);
     height: calc(var(--spacing) * 5);
   }
+  .size-6 {
+    width: calc(var(--spacing) * 6);
+    height: calc(var(--spacing) * 6);
+  }
   .size-7 {
     width: calc(var(--spacing) * 7);
     height: calc(var(--spacing) * 7);
@@ -561,6 +565,9 @@
   .h-full {
     height: 100%;
   }
+  .max-h-120 {
+    max-height: calc(var(--spacing) * 120);
+  }
   .max-h-full {
     max-height: 100%;
   }
@@ -575,6 +582,12 @@
   }
   .w-32 {
     width: calc(var(--spacing) * 32);
+  }
+  .w-36 {
+    width: calc(var(--spacing) * 36);
+  }
+  .w-48 {
+    width: calc(var(--spacing) * 48);
   }
   .w-72 {
     width: calc(var(--spacing) * 72);
@@ -602,6 +615,9 @@
   }
   .max-w-64 {
     max-width: calc(var(--spacing) * 64);
+  }
+  .max-w-68 {
+    max-width: calc(var(--spacing) * 68);
   }
   .max-w-full {
     max-width: 100%;
@@ -714,6 +730,9 @@
   .gap-8 {
     gap: calc(var(--spacing) * 8);
   }
+  .gap-px {
+    gap: 1px;
+  }
   .gap-x-3 {
     column-gap: calc(var(--spacing) * 3);
   }
@@ -735,6 +754,9 @@
   }
   :where(.divide-line > :not(:last-child)) {
     border-color: var(--color-line);
+  }
+  :where(.divide-neutral-100 > :not(:last-child)) {
+    border-color: var(--color-neutral-100);
   }
   .self-center {
     align-self: center;
@@ -883,6 +905,12 @@
   }
   .object-contain {
     object-fit: contain;
+  }
+  .object-cover {
+    object-fit: cover;
+  }
+  .object-top {
+    object-position: top;
   }
   .p-0 {
     padding: 0px;
@@ -1284,6 +1312,9 @@
     }
     .hover\:bg-canvas:hover {
       background-color: var(--color-canvas);
+    }
+    .hover\:bg-neutral-800:hover {
+      background-color: var(--color-neutral-800);
     }
     .hover\:bg-neutral-900:hover {
       background-color: var(--color-neutral-900);

@@ -41,7 +41,7 @@ def _title(assignment: TaskAssignment) -> str:
 
 def mark_missed(db: Session, now: datetime | None = None) -> int:
     """Mark tasks past their deadline (plus the grace period) as missed. Runs when the Dashboard or
-    Trial tasks page opens, until Phase 7's job runner takes over. Returns how many were marked."""
+    Trial tasks page opens, until job runner takes over. Returns how many were marked."""
     now = now or now_utc()
     overdue = list(db.scalars(
         select(TaskAssignment)

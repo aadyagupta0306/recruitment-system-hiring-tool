@@ -66,7 +66,7 @@ def _already_flagged(db: Session, a: Candidate, b: Candidate) -> bool:
 # ---------- The acknowledgement email ----------
 
 def _ack_template(db: Session, role_id: int):
-    """The role's own template if it has one, otherwise the default one (both set up in Phase 7)."""
+    """The role's own template if it has one, otherwise the default one."""
     active = EmailTemplate.is_active.is_(True)
     return (db.scalar(select(EmailTemplate).where(EmailTemplate.key == ACK_KEY, EmailTemplate.job_role_id == role_id, active))
             or db.scalar(select(EmailTemplate).where(EmailTemplate.key == ACK_KEY, EmailTemplate.job_role_id.is_(None), active)))

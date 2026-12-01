@@ -1,0 +1,93 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.task("board", "Use the pipeline board", "Every day while a round is running. It's the quickest view of who is where.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open a round's board", "pipeline", "The pipeline board") %}
+      <p>From the dashboard, click a round under <strong>Open rounds</strong>. Or, on a round's page, click {{ g.ui("Open pipeline") }}.</p>
+      <p>Each column is a stage, and each card is a person, showing how long they've been in that stage and their expected pay.</p>
+    {% endcall %}
+    {% call g.step(2, "Move someone straight from the board") %}
+      <p>Use the {{ g.ui("→") }} arrow to move them one stage forward, {{ g.ui("←") }} to go back, or {{ g.ui("Move to…") }} to jump to any stage.</p>
+    {% endcall %}
+    {% call g.step(3, "Read the badges") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>{{ g.ui("Task missed") }}, {{ g.ui("Submitted") }} and similar badges show the trial task's state.</li>
+        <li>Interview badges show whether a slot is booked, and when.</li>
+        <li>{{ g.ui("Applied before") }} means this person has applied to BEING. before.</li>
+        <li>{{ g.ui("WhatsApp") }} means someone marked them as being in touch on WhatsApp.</li>
+      </ul>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>People who are rejected, hired or in the talent pool leave the board. The line <strong>“Not on the board: 1 hired · 1 rejected”</strong> at the top links to them. Want a table instead of cards? Click {{ g.ui("List view") }}.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("candidate-page", "Read an application", "When you want to properly look at one person.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Click their name anywhere", "application", "A candidate's page, top to bottom") %}
+      <p>On the board, the Candidates list, the dashboard or a notification. The page has two sides:</p>
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Left: what they sent.</strong> {{ g.ui("View CV") }}, {{ g.ui("Open portfolio") }} (opens in a new tab), and all their answers.</li>
+        <li><strong>Right: what you do.</strong> Top to bottom: Note, Stage, Trial task, Interviews, Selection and offer, Decision, Contact, Emails and History.</li>
+      </ul>
+    {% endcall %}
+    {% call g.step(2, "Or find anyone from the Candidates list", "candidates", "The Candidates list") %}
+      <p>{{ g.go("Candidates") }} lists every application across all roles. Search by <strong>name, email, phone or note</strong>, and filter by role, round, outcome or flags (applied before, possible duplicate).</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>The <strong>History</strong> box at the bottom right shows every move and decision, who made it, and when. Use it when you're wondering “who rejected this person?”.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("move", "Move someone to the next stage", "When you've decided they should go ahead, e.g. from Review to Shortlisted.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Use the Stage box on their page", "application-stage", "The Stage box") %}
+      <p>Pick the stage under <strong>Move to</strong>, add an optional note (“Strong portfolio”), and click {{ g.ui("Move") }}. The note is saved to their Note too.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>Some moves happen by themselves: sending a trial task moves them to <strong>Trial task</strong>, setting up an interview moves them to <strong>Interview</strong>, and selecting them moves them to <strong>Decision</strong>.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("notes", "Add a note about someone", "Whenever you've formed a view, so the other founders don't have to re-read everything.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Type in the Note box and click “Save note”", "application-note", "The Note box") %}
+      <p>One short line is enough: “Shortlisted for the strong reel edits”, “Too junior, revisit in 6 months”.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>The note shows in the <strong>Note</strong> column of the Candidates list, and the search box looks through notes too. Notes are only ever seen by founders.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("duplicates", "Handle “Applied before” and possible duplicates", "When you see the Applied before badge, or the dashboard shows a possible duplicate.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "“Applied before”: same email as an earlier application", "application-repeat", "An applicant marked “Applied before”") %}
+      <p>The RMS recognises them by email and links their applications together. You also get a notification. Nothing needs fixing: it's just useful to know.</p>
+    {% endcall %}
+    {% call g.step(2, "See everything they've applied for", "candidate-profile", "A candidate's full profile") %}
+      <p>Click {{ g.ui("View full profile") }} in the Contact box. You'll see every role they've applied to, with the stage and outcome of each.</p>
+    {% endcall %}
+    {% call g.step(3, "“Possible duplicate”: same phone, different email") %}
+      <p>It could be one person using two emails. The dashboard lists these. Open the profile and mark whether it's the same person or not. The RMS never merges people by itself.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("whatsapp", "Message a candidate on WhatsApp", "When email is too slow, e.g. to check they saw the task.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Click “Open WhatsApp” in the Contact box", "application-contact", "The Contact box") %}
+      <p>It opens a WhatsApp chat with their number, on your phone or WhatsApp Web.</p>
+    {% endcall %}
+    {% call g.step(2, "Tick “Coordinated on WhatsApp”") %}
+      <p>So the other founders know you're already talking to them. It's a record only: it doesn't send anything or change their stage.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}
