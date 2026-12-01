@@ -1,0 +1,69 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.task("reject", "Reject someone", "When someone isn't going ahead, at any stage.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open the Decision box on their page", "application-decision", "The Decision box") %}
+      <p>It's on the right side of their page, below the other boxes.</p>
+    {% endcall %}
+    {% call g.step(2, "Choose “Reject” and pick a reason", "decision-reject", "Rejecting, with a reason and the email box") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>Pick the <strong>reason</strong> from the list, e.g. “Portfolio quality” or “Task not submitted”. Reasons help you spot patterns later.</li>
+        <li>Leave <strong>Send them an email</strong> ticked, so they hear back kindly. Untick it only if you've already told them yourself.</li>
+        <li>The <strong>Note</strong> is optional and only founders see it.</li>
+      </ul>
+      <p>Click {{ g.ui("Save decision") }}.</p>
+    {% endcall %}
+    {% call g.step(3, "You land on the next person", "rejected", "A rejected application") %}
+      <p>To make closing a round quick, the RMS jumps to the next person in the same stage. They leave the board, and their page shows {{ g.ui("Rejected") }}.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p><strong>Closing a whole round?</strong> Reject people one after another (it jumps to the next each time), then approve all their emails in one go from <a class="underline" href="/help/approvals#emails">Approvals</a>.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("talent-pool", "Move someone to the talent pool", "When someone is good but there's no spot right now.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "In the Decision box, choose “Move to talent pool”") %}
+      <p>Leave <strong>Send them an email</strong> ticked and click {{ g.ui("Save decision") }}. They leave the board but are easy to find again.</p>
+    {% endcall %}
+    {% call g.step(2, "Find them later") %}
+      <p>{{ g.go("Candidates") }} → set the outcome filter to <strong>Talent pool</strong>.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("candidate") %}
+    <p>A warm email saying you liked what you saw and would like to keep their details for when something fits.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("hold", "Put someone on hold or mark them withdrawn", "When you need to pause someone, or they pull out.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Choose the option in the Decision box") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>{{ g.ui("Put on hold") }} keeps them on the board, but they can't be moved until you reactivate them. Useful when you're waiting on something.</li>
+        <li>{{ g.ui("Mark as withdrawn") }} is for when the candidate pulled out themselves. No email goes out.</li>
+      </ul>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>Changed your mind? Open their page and choose {{ g.ui("Reactivate") }} in the Decision box. They go back on the board in the same stage.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("decision-emails", "Send (or skip) the decision email", "Every time you reject someone or move them to the talent pool.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "The email is written for you") %}
+      <p>When “Send them an email” is ticked, the RMS writes a short, kind email using their first name and the role.</p>
+    {% endcall %}
+    {% call g.step(2, "It waits in Approvals") %}
+      <p>The 🔒 Hiring Director checks it in {{ g.go("Approvals", "Emails") }}, can change a line for that person, and approves it. Then it goes out. See <a class="underline" href="/help/approvals#emails">Approve emails</a>.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>To change the standard wording for everyone, see <a class="underline" href="/help/emails#templates">Change an email's wording</a>.</p>
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

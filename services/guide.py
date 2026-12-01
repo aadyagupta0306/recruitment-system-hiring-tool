@@ -96,6 +96,7 @@ TOPICS = [
     Topic("interviews", "meeting-link", "Add or change the meeting link", "meet zoom link google meet"),
     Topic("interviews", "after", "Mark how the interview went", "completed no show cancelled"),
     Topic("interviews", "feedback", "Give interview feedback", "feedback hire maybe recommendation"),
+    Topic("interviews", "interviews-page", "See all interviews at once", "interviews list upcoming week calendar"),
     # Decisions
     Topic("decisions", "reject", "Reject someone", "reject no decline", quick=True),
     Topic("decisions", "talent-pool", "Move someone to the talent pool", "talent pool later keep"),

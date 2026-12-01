@@ -49,7 +49,8 @@ def fill(db) -> None:
     from models.enums import ApplicationOutcome
     from services import decision_emails, lookups, offers, outcomes, task_board, task_portal, tasks
     from services import interviews as interview_service
-    from services.clock import now_utc
+    from services import interview_portal
+    from services.clock import IST, now_utc
     from tests.test_full_system import PEOPLE, WORK, Person, apply, open_round
     from tests.test_interview_feedback import as_if_it_happened
     from tests.test_interviews import form, in_ist
@@ -57,6 +58,10 @@ def fill(db) -> None:
     from tests.test_outcomes import a_reason
 
     base = config.PUBLIC_BASE_URL
+    def at(days, hour):
+        """A nice round time, e.g. 2 days from now at 11:00 AM India time."""
+        day = now_utc().astimezone(IST) + timedelta(days=days)
+        return day.replace(hour=hour, minute=0).strftime("%Y-%m-%dT%H:%M")
     founders = [User(full_name=name, email=f"{name.lower()}@demo.being", is_hiring_director=director)
                 for name, director in FOUNDERS]
     db.add_all(founders)
@@ -75,11 +80,14 @@ def fill(db) -> None:
 
     people = {**PEOPLE,
               "new": Person("Sana Khan", "sana.test@example.com", "+91 98765 43217"),
-              "slots": Person("Dev Patel", "dev.test@example.com", "+91 98765 43218")}
+              "slots": Person("Dev Patel", "dev.test@example.com", "+91 98765 43218"),
+              "upcoming": Person("Neha Joshi", "neha.test@example.com", "+91 98765 43219"),
+              "moved": Person("Rohan Gupta", "rohan.test@example.com", "+91 98765 43220")}
     where = {"hire": (designer, designer_form), "reject": (designer, designer_form),
              "missed": (designer, designer_form), "new": (designer, designer_form),
              "pool": (editor, editor_form), "extension": (editor, editor_form),
-             "reschedule": (strategist, strategist_form), "slots": (strategist, strategist_form)}
+             "reschedule": (strategist, strategist_form), "slots": (strategist, strategist_form),
+             "upcoming": (strategist, strategist_form), "moved": (strategist, strategist_form)}
     apps = {key: apply(db, r, v, people[key]).application for key, (r, v) in where.items()}
     apply(db, editor, editor_form, people["hire"])  # Riya applies again -> shows "Applied before"
 
@@ -127,7 +135,21 @@ def fill(db) -> None:
 
     # Dev: invited to an interview, hasn't picked a slot yet
     tasks.skip_task(db, apps["slots"], ishaan, "Referred by a client")
-    interview_service.schedule(db, apps["slots"], ishaan, form(ishaan), base_url=base)
+    interview_service.schedule(db, apps["slots"], ishaan, form(ishaan, slot=[at(2, 11), at(3, 16)]), base_url=base)
+
+    # Neha: interview tomorrow at 4 PM
+    tasks.skip_task(db, apps["upcoming"], ishaan, "Strong portfolio")
+    interview_service.schedule(db, apps["upcoming"], ishaan,
+                               form(ishaan, mode="fixed", start=at(1, 16),
+                                    meeting_link="https://meet.google.com/abc-defg-hij"), base_url=base)
+
+    # Rohan: booked a slot, then asked to move it
+    tasks.skip_task(db, apps["moved"], ishaan, "Strong portfolio")
+    interview = interview_service.schedule(db, apps["moved"], ishaan,
+                                           form(ishaan, slot=[at(2, 12), at(3, 15)]), base_url=base)
+    interview_portal.book_slot(db, interview, interview.offered_slots[0], base_url=base)
+    interview_portal.request_reschedule(db, interview, "I have a college exam that morning. Any time after 3 PM works.")
+
     # Sana: just applied (sits in Review)
 
 

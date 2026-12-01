@@ -1,0 +1,117 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.box("tip") %}
+  <p><strong>Two ways to set up an interview:</strong> <strong>offer slots</strong> (give 2–5 times and the candidate picks one on their own page), or <strong>set the time</strong> (you've already agreed a time with them, so you just record it). Slots save a lot of back-and-forth on WhatsApp.</p>
+{% endcall %}
+
+{% call g.task("schedule-slots", "Invite someone to pick an interview slot", "When someone is ready for an interview, usually after their trial task.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open the interview form from their page") %}
+      <p>In the <strong>Interviews</strong> box on their page, start setting up the interview. If the round has 2 interview rounds, finish the first before setting up the second.</p>
+    {% endcall %}
+    {% call g.step(2, "Fill it in", "interview-new", "Setting up an interview") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Panel:</strong> tick every founder who'll be in the call.</li>
+        <li><strong>Duration:</strong> 30, 45, 60 or 90 minutes.</li>
+        <li><strong>When:</strong> choose {{ g.ui("Offer slots") }} and fill in 2 to 5 times (India time). Each must be at least an hour from now and within 60 days.</li>
+        <li><strong>Google Meet link</strong> and <strong>Notes for the candidate</strong> are optional. Notes are things like “Keep your portfolio open to walk us through two projects”.</li>
+      </ul>
+      <p>Click {{ g.ui("Save interview") }}.</p>
+    {% endcall %}
+    {% call g.step(3, "Wait for them to pick", "interview-card", "The Interviews box while waiting for a slot") %}
+      <p>The box shows <strong>Waiting for a slot</strong> and the times you offered. If they're slow, use {{ g.ui("Copy link") }} or {{ g.ui("Send on WhatsApp") }} to nudge them.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("candidate") %}
+    <p>An email with a link to their own interview page. They tap a time and press <strong>Confirm this time</strong>. If none work, they can tell you so with a message.</p>
+  {% endcall %}
+  {% call g.steps() %}
+    {% call g.step(4, "Their page for picking a slot", "interview-portal", "The candidate's slot picker, on a phone") %}{% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>When they pick a time, you get a notification, <strong>info@ gets an “Interview set” email</strong>, and (if Google Calendar is connected) the interview goes on the info@ calendar with a Google Meet link and a calendar invite to the candidate. They're reminded 24 hours and 1 hour before. The panel is reminded 1 hour before.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("schedule-fixed", "Set an interview at a fixed time", "When you've already agreed a time with them, e.g. on a call.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Same form, choose “Set the time”") %}
+      <p>Pick the date and time (India time) and click {{ g.ui("Save interview") }}. Everything else works exactly like a booked slot: calendar invite, Meet link, reminders and the info@ alert.</p>
+    {% endcall %}
+    {% call g.step(2, "What the candidate sees", "interview-portal-booked", "The candidate's interview page once a time is set") %}
+      <p>Their page shows the time, the meeting link with a <strong>Join the meeting</strong> button, and your notes.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("reschedule", "Handle a reschedule request or change the time", "When a candidate asks to move their interview, or you need to.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Find the request", "interviews-reschedule", "Interviews → Reschedule requests") %}
+      <p>You get a notification, and the request shows under {{ g.go("Interviews", "Reschedule requests") }}. Candidates can ask once, and only up to 2 hours before the interview.</p>
+    {% endcall %}
+    {% call g.step(2, "Read what they wrote", "interview-reschedule-card", "The Interviews box with a reschedule request") %}
+      <p>Their message shows in the Interviews box on their page. Click {{ g.ui("Change time") }}.</p>
+    {% endcall %}
+    {% call g.step(3, "Offer new slots or set the new time", "interview-change", "Changing an interview's time") %}
+      <p>Choose {{ g.ui("Offer new slots") }} to let them pick again, or {{ g.ui("Set the new time") }} if you've agreed one, then save.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>The calendar event moves (or is removed, if you offered new slots), the candidate is told, old reminders are cancelled and new ones are set, and info@ gets an updated alert.</p>
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>Need to call it off entirely? Use {{ g.ui("Cancel this interview") }} at the bottom of the box, with a short reason.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("meeting-link", "Add or change the meeting link", "If Google Calendar isn't connected, or you want a different link (e.g. Zoom).") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Paste it into the box in the Interviews section and click “Add link”") %}
+      <p>The candidate's page and reminders use the new link straight away.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>With Google Calendar connected, a Google Meet link is created automatically when the time is set, so usually you don't need this.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("after", "Mark how the interview went", "Right after the interview. It shows under Interviews → To wrap up until you do.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "In the Interviews box, mark it as completed or no-show") %}
+      <p>Once the interview time has passed, the box asks whether it happened. Marking it keeps the board and the To wrap up list tidy.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>If they didn't show up, you can still {{ g.ui("Change time") }} to give them another chance, or <a class="underline" href="/help/decisions#reject">reject</a> them with the reason “No-show”.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("feedback", "Give interview feedback", "Each panel member, after the interview.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Pick Hire, Maybe or No hire, and add notes", "interview-done", "Feedback in the Interviews box") %}
+      <p>Write a line or two on why. You can edit your feedback later.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p><strong>You only see the others' feedback after you've given your own.</strong> That way nobody is swayed by whoever wrote first. Once everyone on the panel has given theirs, you get an “All feedback in” notification.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("interviews-page", "See all interviews at once", "To plan your week, or check nothing is stuck.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open Interviews in the sidebar", "interviews-upcoming", "Interviews → Upcoming") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Upcoming:</strong> booked interviews, soonest first.</li>
+        <li><strong>Waiting for a slot:</strong> invited, but they haven't picked a time yet.</li>
+        <li><strong>Reschedule requests:</strong> candidates asking to move.</li>
+        <li><strong>To wrap up:</strong> interviews that need marking, or feedback.</li>
+        <li><strong>Offers</strong> and <strong>Contracts to finish</strong>: see <a class="underline" href="/help/offers">Offers &amp; contracts</a>.</li>
+      </ul>
+      <p>Tick <strong>Only interviews I'm on the panel for</strong> to see just yours.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

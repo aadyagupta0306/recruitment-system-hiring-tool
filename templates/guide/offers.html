@@ -1,0 +1,99 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.box("tip") %}
+  <p><strong>The offer, in short:</strong> select the person, write the offer (and attach the contract), the 🔒 Hiring Director approves, you send it, and you record their answer. Then you finish the contract.</p>
+{% endcall %}
+
+{% call g.task("select", "Select a candidate", "When you've decided this is the person, usually after the interview.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Use the “Selection and offer” box on their page") %}
+      <p>Select them. They move to the <strong>Decision</strong> stage and an offer draft is started.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("director") %}
+    <p>The Hiring Director or the role's owner can select. If no interview was completed (for example, a direct hire), you'll be asked to write a short note on why.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("terms", "Write the offer", "Right after selecting someone.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Click “Edit offer details”", "offer-edit", "The Offer details page") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Pay:</strong> written exactly as it should appear, e.g. “₹15,000 per month”.</li>
+        <li><strong>Start date</strong> and <strong>Reply by</strong> (India time): when they should answer by.</li>
+        <li><strong>Terms</strong> (optional): e.g. “3-month remote internship, possible PPO based on performance”.</li>
+      </ul>
+      <p>Click {{ g.ui("Save offer details") }}, then send it for approval.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("contract", "Attach the contract to the offer", "If you have a contract ready. It's optional, but saves a step later.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Upload it on the Offer details page") %}
+      <p>Under <strong>Contract PDF</strong>, choose the file. Write it in Google Docs, then File → Download → PDF. Up to 10 MB.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>The contract is attached to the offer email, and the email asks them to sign it and send it back by replying.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("approve-offer", "Approve an offer", "When an offer is waiting. The dashboard and Approvals both show it.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Check the offer", "offer-card", "An offer waiting for approval") %}
+      <p>Open it from {{ g.go("Approvals", "Offers") }} or the candidate's page. Check the pay, dates and terms.</p>
+    {% endcall %}
+    {% call g.step(2, "Approve it, or send it back") %}
+      <p>{{ g.ui("Approve offer") }} if it's right. {{ g.ui("Back to draft") }} if something needs changing, and tell whoever wrote it what to fix.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("send-offer", "Send the offer", "Once it's approved.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Send it from the Selection and offer box") %}
+      <p>Once approved, the box lets you send it. The email uses the offer wording from <a class="underline" href="/help/emails#templates">Email templates</a>, filled in with their name, the role, the pay, the start date, the terms and the reply-by date.</p>
+    {% endcall %}
+    {% call g.step(2, "Track it from the Interviews page", "interviews-offers", "Interviews → Offers") %}
+      <p>{{ g.go("Interviews", "Offers") }} lists every live offer and where it stands: draft, waiting for approval, approved but not sent, or sent.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("response", "Record accepted or declined", "When they reply to the offer email.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "In the Selection and offer box, record their answer", "hired", "A hired candidate's page") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Accepted:</strong> they become {{ g.ui("Hired") }} 🎉</li>
+        <li><strong>Declined:</strong> the offer is closed. They stay in the Decision stage, so you can decide what to do next.</li>
+      </ul>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>When someone accepts, every founder gets a notification, <strong>info@ gets a “Hired” email</strong> with the pay, start date and contract status, and a <strong>Contract</strong> box appears on their page.</p>
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>Need to take an offer back before they answer? Use {{ g.ui("Withdraw this offer") }} at the bottom of the box, with a reason.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("signed", "Finish the contract", "After they've accepted, until the signed copy is in.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Use the Contract box on their page", "contract-card", "The Contract box") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>Contract sent separately? Note how (“DocuSign”, “email”) and click {{ g.ui("Mark sent for signature") }}. If you attached it to the offer, this is already done.</li>
+        <li>Signed copy back? Open {{ g.ui("Upload the signed contract") }} and upload the PDF (up to 15 MB). The box turns <strong>Signed</strong>.</li>
+        <li>No contract for this hire? Choose {{ g.ui("No contract needed") }} and give a reason.</li>
+        <li><strong>Notes:</strong> anything useful, e.g. “Signed copy also in the Drive folder Hires/2026”.</li>
+      </ul>
+    {% endcall %}
+    {% call g.step(2, "See every unfinished contract", "interviews-contracts", "Interviews → Contracts to finish") %}
+      <p>{{ g.go("Interviews", "Contracts to finish") }} lists everyone hired whose contract isn't done yet. The dashboard counts them too.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

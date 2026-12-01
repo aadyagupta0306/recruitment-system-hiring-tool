@@ -73,7 +73,8 @@ def lookups() -> dict:
         designer = round_of("Graphic Designer")
         people = {k: app(n) for k, n in {"riya": "Riya Sharma", "kabir": "Kabir Mehta", "ananya": "Ananya Iyer",
                                          "arjun": "Arjun Nair", "meera": "Meera Das", "vikram": "Vikram Rao",
-                                         "dev": "Dev Patel", "sana": "Sana Khan"}.items()}
+                                         "dev": "Dev Patel", "sana": "Sana Khan",
+                                         "neha": "Neha Joshi", "rohan": "Rohan Gupta"}.items()}
         return {
             **{k: a.id for k, a in people.items()},
             "riya_repeat": app("Riya Sharma", "Video Editor").id,
@@ -86,6 +87,8 @@ def lookups() -> dict:
             "ananya_task": tasks.task_link("", task_of(people["ananya"])),
             "dev_booking": interview_service.booking_link("", interview_of(people["dev"])),
             "dev_interview": interview_of(people["dev"]).id,
+            "rohan_interview": interview_of(people["rohan"]).id,
+            "neha_booking": interview_service.booking_link("", interview_of(people["neha"])),
             "vikram_offer": offers.current_offer(db, people["vikram"]).id,
             "kabir_email": email_of(people["kabir"], "rejection").id,
             "riya_email": email_of(people["riya"], "offer_letter").id,
@@ -141,9 +144,13 @@ def shots(i: dict) -> list[Shot]:
         Shot("interview-done", f"/applications/{i['riya']}", part="Interview"),
         Shot("interviews-waiting", "/interviews?tab=waiting"),
         Shot("interviews-upcoming", "/interviews?tab=upcoming"),
-        Shot("interview-change", f"/interviews/{i['dev_interview']}/change", full=True),
+        Shot("interview-change", f"/interviews/{i['rohan_interview']}/change", full=True),
+        Shot("interviews-reschedule", "/interviews?tab=reschedule"),
+        Shot("interview-reschedule-card", f"/applications/{i['rohan']}", part="Interview"),
+        Shot("interview-portal-booked", i["neha_booking"], phone=True, full=True),
         Shot("interview-portal", i["dev_booking"], phone=True, full=True),
         # Decisions
+        Shot("decision-reject", f"/applications/{i['sana']}", part="Decision", click="Reject"),
         Shot("rejected", f"/applications/{i['kabir']}"),
         # Offers & contracts
         Shot("offer-card", f"/applications/{i['vikram']}", part="Offer"),
