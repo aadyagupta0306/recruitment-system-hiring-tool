@@ -26,7 +26,7 @@
   </div>
 
   {% if not system %}
-    <div class="hidden group-data-[type=multiple_choice]:block group-data-[type=checkboxes]:block group-data-[type=dropdown]:block">
+    <div class="hidden group-data-[type=multiple\_choice]:block group-data-[type=checkboxes]:block group-data-[type=dropdown]:block">
       <label for="{{ prefix }}-options" class="label">Choices</label>
       <textarea id="{{ prefix }}-options" name="options_text" rows="4" class="input h-auto py-2.5"
                 placeholder="One choice per line">{{ values.options_text or '' }}</textarea>
@@ -34,7 +34,7 @@
   {% endif %}
 
   {% if not system or file_settings %}
-    <div class="hidden group-data-[type=file_upload]:block">
+    <div class="hidden group-data-[type=file\_upload]:block">
       <fieldset>
         <legend class="label">Allowed files</legend>
         <div class="flex flex-wrap gap-2">

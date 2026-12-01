@@ -1,0 +1,46 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% set questions = [
+  ("A candidate says they never got our email",
+   "Go to <strong>Emails</strong> and find it. <strong>Queued</strong>: it's about to go out, so check that sending is on. <strong>Waiting for approval</strong>: the Hiring Director needs to approve it. <strong>Failed</strong>: open it to retry. <strong>Sent</strong>: ask them to check spam. In a hurry? Use <strong>Copy link</strong> or <strong>Send on WhatsApp</strong> on their page."),
+  ("The apply link says it isn't accepting applications",
+   "All four must be true: the role is Open, the round is Open, the form is published, and today is between the round's open and close dates. The Share box in the form builder tells you which one is missing."),
+  ("A button is greyed out, or there's no Approve button",
+   "It's probably a Hiring Director-only action. Check the name at the bottom-left of the sidebar. If the Hiring Director is at the laptop, use <strong>Switch person</strong>."),
+  ("Emails are piling up under Queued",
+   "Open <strong>Emails</strong> and read the box at the top: sending may be off, the Google account may not be connected, or the job runner hasn't run recently. Fix whichever it says."),
+  ("I rejected the wrong person",
+   "Open their page and choose <strong>Reactivate</strong> in the Decision box. If the rejection email hasn't been approved yet, open it in Approvals and click <strong>Don't send this email</strong>."),
+  ("Someone missed their task deadline for a genuine reason",
+   "Open their page, click <strong>Cancel this task</strong> at the bottom of the Trial task box, then send it again with a new deadline."),
+  ("A candidate can't open their task or interview page",
+   "Make sure they have the whole link (WhatsApp sometimes cuts long links). Copy it fresh from their page. If the task or interview was cancelled, the old link stops working."),
+  ("An interview isn't on the info@ calendar",
+   "Check <strong>Settings → Google Calendar</strong>. If it's not connected, the interview still works: add the meeting link yourself in the Interviews box."),
+  ("The same person applied twice",
+   "If it's the same email, the RMS already links them (Applied before). If it's a different email but the same phone, it shows as a possible duplicate. See <a class='underline' href='/help/reviewing#duplicates'>Applied before and duplicates</a>."),
+  ("Someone asked us to delete their data",
+   "The Hiring Director can delete them completely. See <a class='underline' href='/help/privacy#delete'>Delete a candidate</a>."),
+  ("The RMS keeps asking “Who's working?”",
+   "That's normal on a new browser, after signing out, or after 7 days. Just pick your name."),
+  ("Something looks broken",
+   "Note what you clicked and take a screenshot, including the page address at the top. Then tell Ishaan. Nothing you click can lose data without asking you first."),
+] %}
+
+{% call g.task("faq", "Common questions and fixes", "When something doesn't look right. Click a question to see the answer.") %}
+  <div class="flex flex-col gap-2">
+    {% for question, answer in questions %}
+      <details class="group rounded-xl border border-neutral-200 bg-white">
+        <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 font-medium">
+          {{ question }}
+          <span aria-hidden="true" class="text-muted transition group-open:rotate-45">+</span>
+        </summary>
+        <p class="px-4 pb-4 text-[15px] leading-relaxed text-ink/80">{{ answer | safe }}</p>
+      </details>
+    {% endfor %}
+  </div>
+{% endcall %}
+
+{% endblock %}

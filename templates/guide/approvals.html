@@ -1,0 +1,51 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.task("what", "What waits in Approvals", "Every day, if you're the Hiring Director. The red number in the sidebar tells you how much is waiting.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open Approvals in the sidebar", "approvals-emails", "Approvals → Emails") %}
+      <p>Everything that needs the Hiring Director, in four tabs:</p>
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Emails:</strong> rejection and talent pool emails, and any email set to “check first”.</li>
+        <li><strong>Offers:</strong> offers written and waiting for your OK. See <a class="underline" href="/help/offers#approve-offer">Approve an offer</a>.</li>
+        <li><strong>Task briefs:</strong> new or edited briefs. See <a class="underline" href="/help/tasks#approve-brief">Approve a task brief</a>.</li>
+        <li><strong>Extension requests:</strong> candidates asking for more time. See <a class="underline" href="/help/tasks#extensions">Handle an extension request</a>.</li>
+      </ul>
+    {% endcall %}
+    {% call g.step(2, "What the other founders see", "approvals-founder", "Approvals, seen by a founder who isn't the Hiring Director") %}
+      <p>They can see everything that's waiting, but the approve buttons are only for the Hiring Director. Handy for checking whether something is still pending.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("emails", "Approve emails, one or all at once", "When the Emails tab has a number, e.g. after closing a round.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Approve several at once") %}
+      <p>Tick the ones you're happy with and click {{ g.ui("Approve selected") }}, or click {{ g.ui("Approve all") }} to approve the whole list.</p>
+    {% endcall %}
+    {% call g.step(2, "Approved emails go out by themselves") %}
+      <p>They move to {{ g.go("Emails", "Queued") }} and are sent within a minute or two, as long as <a class="underline" href="/help/emails#switch">sending is on</a>.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>Not sure about one? Click {{ g.ui("Read / edit") }} to read it in full first.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("edit-email", "Edit an email before approving it", "When you want to add a personal line, e.g. “Loved your reel edits!”.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Click “Read / edit”", "approvals-email-edit", "Checking one email") %}
+      <p>Change the subject or the email itself. The change is just for this one person: the standard wording stays the same.</p>
+    {% endcall %}
+    {% call g.step(2, "Choose what to do") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>{{ g.ui("Save and approve") }} saves and sends it on its way.</li>
+        <li>{{ g.ui("Save changes only") }} saves, but keeps it waiting.</li>
+        <li>{{ g.ui("Don't send this email") }} cancels it. Use this if you've already told them yourself.</li>
+      </ul>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.task("consent", "How candidates agree to their data being used", "Good to know if a candidate asks what you do with their details.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Every apply form has a privacy box") %}
+      <p>Just above Submit, the form explains in plain words that their details are only used for hiring, only founders see them, how long they're kept, and that they can ask for them to be deleted by emailing info@. They <strong>must tick the box</strong> to apply, and the RMS saves the exact time they agreed.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>Candidates' private task and interview pages are hidden from Google and other search engines, and only work for whoever has the link.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("delete", "Delete a candidate completely", "When someone asks for their data to be removed.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open their page and scroll to the very bottom", "delete-candidate", "Deleting a candidate") %}
+      <p>Click {{ g.ui("Delete this candidate") }} to open the box.</p>
+    {% endcall %}
+    {% call g.step(2, "Type DELETE and click “Delete forever”") %}
+      <p>In capitals, so nobody deletes someone by accident. You land on the Candidates list with a confirmation.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("warning") %}
+    <p>This <strong>can't be undone</strong>. It removes the person and all their applications, answers, files (CV, task work, contracts), emails, notes, interviews and offers, and cancels any upcoming calendar invite. The history keeps one line, “A candidate was deleted”, with no name or details.</p>
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>Reply to their email afterwards to confirm it's done.</p>
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

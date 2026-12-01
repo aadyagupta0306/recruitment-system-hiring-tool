@@ -1,0 +1,45 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.box("tip") %}
+  <p>The live RMS checks every minute for things that are due: reminders, deadlines and emails to send. You never have to start it. The {{ g.go("Emails") }} page shows when it last ran.</p>
+{% endcall %}
+
+{% call g.task("reminders", "Reminders candidates get", "So you know what candidates are already being told, and don't remind them twice.") %}
+  <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white text-sm">
+    <table class="w-full">
+      <thead class="bg-canvas text-left text-xs uppercase tracking-wide text-muted">
+        <tr><th class="px-4 py-2.5">When</th><th class="px-4 py-2.5">What happens</th></tr>
+      </thead>
+      <tbody class="divide-y divide-neutral-100">
+        <tr><td class="w-56 px-4 py-2.5 font-medium">Right after applying</td><td class="px-4 py-2.5 text-ink/70">“We've received your application” email.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">When a task is sent</td><td class="px-4 py-2.5 text-ink/70">Email with their private task link and deadline.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">6 hours before the task deadline</td><td class="px-4 py-2.5 text-ink/70">“Task due soon” reminder, but only if they haven't submitted yet.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">When they submit</td><td class="px-4 py-2.5 text-ink/70">“We've received your trial task” email.</td></tr>
+        <tr><td class="px-4 py-2.5 font-medium">24 hours and 1 hour before an interview</td><td class="px-4 py-2.5 text-ink/70">Reminder with the time and meeting link. The panel gets a notification 1 hour before.</td></tr>
+      </tbody>
+    </table>
+  </div>
+{% endcall %}
+
+{% call g.task("missed-auto", "How missed deadlines are caught", "When you wonder why someone shows as “Task missed”.") %}
+  <p class="text-[15px] leading-relaxed">15 minutes after a task deadline (a small grace period), anyone who hasn't submitted is marked <strong>missed</strong>. You get a notification and they show under {{ g.go("Trial tasks", "Missed deadline") }}. <strong>Nobody is rejected automatically.</strong> See <a class="underline" href="/help/tasks#missed">When someone misses the deadline</a>.</p>
+  <p class="text-[15px] leading-relaxed">If submitted work sits unreviewed for 2 days, you get a reminder notification too.</p>
+{% endcall %}
+
+{% call g.task("summary", "The 9 AM daily summary", "Every morning, in the info@ inbox.") %}
+  <p class="text-[15px] leading-relaxed">At 9 AM India time, info@ gets a short email of what's waiting today: applications to review, tasks to look at, today's interviews, and approvals. It's a quick way to start the day without opening the RMS.</p>
+{% endcall %}
+
+{% call g.task("alerts", "Alerts to info@", "So the shared inbox always knows the big moments.") %}
+  <ul class="flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
+    <li><strong>Interview set:</strong> whenever an interview time is fixed (booked, set or moved), with the name, role, time, panel and meeting link.</li>
+    <li><strong>Hired:</strong> when someone accepts an offer, with the pay, start date and contract status.</li>
+  </ul>
+  {% call g.box("tip") %}
+    <p>Everything else that needs a founder comes as an in-app <a class="underline" href="/help/getting-started#notifications">notification</a>.</p>
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

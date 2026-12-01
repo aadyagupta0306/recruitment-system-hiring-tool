@@ -1,0 +1,42 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.task("lists", "Edit dropdown lists (rejection reasons, sources)", "When a reason or source you need isn't in the list, or one is no longer used.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open Settings", "settings", "The Settings page") %}
+      <p>There are three lists:</p>
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Rejection reasons:</strong> founders pick one whenever they reject someone.</li>
+        <li><strong>Where did you find this opportunity?</strong> Asked on every apply form, e.g. Instagram or LinkedIn.</li>
+        <li><strong>Whose hiring post did you see?</strong> Shows which founder's posts bring people in.</li>
+      </ul>
+    {% endcall %}
+    {% call g.step(2, "Change the options") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>Type in <strong>Add an option</strong> and click {{ g.ui("Add") }}.</li>
+        <li>Use the ↑ ↓ arrows to change the order, and {{ g.ui("Rename") }} to fix wording.</li>
+        <li>{{ g.ui("Hide") }} stops an option appearing on new forms. Past applications keep their answers.</li>
+      </ul>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("calendar", "Connect Google Calendar and Gmail", "Once, when setting up. Again only if the connection ever breaks.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Go to Settings → Google Calendar", "settings-calendar", "Settings → Google Calendar") %}
+      <p>Click {{ g.ui("Connect Google Calendar") }}.</p>
+    {% endcall %}
+    {% call g.step(2, "Sign in as info@beingcompany.in and allow access") %}
+      <p>Google asks to let the RMS manage calendar events and send email. Allow both.</p>
+    {% endcall %}
+    {% call g.step(3, "Check it worked") %}
+      <p>The page now shows the connected account. {{ g.ui("Check the connection") }} confirms everything is fine.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>This one connection does two jobs: interviews go on the info@ calendar with Google Meet links and invites, and <strong>all RMS emails are sent from info@</strong>. Without it, emails can't be sent.</p>
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

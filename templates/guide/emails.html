@@ -1,0 +1,91 @@
+{% extends "guide/_layout.html" %}
+{% import "guide/_parts.html" as g %}
+{% block guide %}
+
+{% call g.box("tip") %}
+  <p><strong>Every email comes from info@beingcompany.in.</strong> The RMS writes it, puts it in a queue, and sends it within a minute or two. Some kinds (like rejections) wait for the Hiring Director first. You can see every email, sent or not, on the {{ g.go("Emails") }} page.</p>
+{% endcall %}
+
+{% call g.task("switch", "Turn email sending on or off", "Once, when you start using the RMS for real. Or to pause everything in an emergency.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Check the box at the top of the Emails page", "emails-queued", "The Emails page") %}
+      <p>It tells you three things: whether <strong>sending is on</strong>, when the background <strong>job runner</strong> last ran, and whether the <strong>Google account is connected</strong>. All three need to be fine for emails to go out.</p>
+    {% endcall %}
+    {% call g.step(2, "Turning it on for the first time") %}
+      <p>You'll be asked what to do with emails already in the queue, which are usually leftovers from testing:</p>
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>{{ g.ui("Skip those and turn on") }} cancels the old ones and only sends new emails from now on. <strong>Usually the right choice.</strong></li>
+        <li>{{ g.ui("Turn on and send them too") }} sends everything in the queue as well.</li>
+      </ul>
+    {% endcall %}
+    {% call g.step(3, "Turning it off") %}
+      <p>Use the same box. Nothing is lost: emails keep queuing up and go out when you turn sending back on.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("warning") %}
+    <p>If the box says the Google account isn't connected, nothing can be sent. Connect it in <a class="underline" href="/help/settings#calendar">Settings → Google Calendar</a>.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("tabs", "See what's queued, sent or failed", "When someone says “I never got the email”, or you're just checking.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Use the tabs on the Emails page") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li><strong>Queued:</strong> approved and about to go out.</li>
+        <li><strong>Waiting for approval:</strong> the same list as Approvals → Emails.</li>
+        <li><strong>Sent:</strong> delivered from info@.</li>
+        <li><strong>Failed:</strong> couldn't be sent even after retrying.</li>
+        <li><strong>Cancelled:</strong> emails someone chose not to send.</li>
+      </ul>
+    {% endcall %}
+    {% call g.step(2, "Click any email to read exactly what was sent", "email-detail", "One email, in full") %}
+      <p>You see the full text, who it went to, when, and which candidate it belongs to. A queued email can still be stopped with {{ g.ui("Cancel this email") }}.</p>
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("retry", "Retry or cancel a failed email", "When you get an “email failed” notification.") %}
+  {% call g.steps() %}
+    {% call g.step(1, "Open it from Emails → Failed") %}
+      <p>The error is shown in plain words. Most often, the Google connection needs renewing in Settings.</p>
+    {% endcall %}
+    {% call g.step(2, "Retry it, or cancel it") %}
+      <p>Fix the cause first, then retry. If it doesn't matter any more, cancel it.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("auto") %}
+    <p>Before an email counts as failed, the RMS tries again by itself: after 5 minutes, then after 30 minutes. Only after 3 failed tries does it give up and notify you.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("test", "Send a test email", "After connecting Google, or whenever you want to check emails really arrive.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Type your email under “Send a test email to” and click “Send test”") %}
+      <p>Check your inbox (and spam) for a message from info@. If it arrives, sending works.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>{{ g.ui("Run all jobs now") }} on the same page does right away what the RMS otherwise does every minute: sends queued emails, sends due reminders, and checks deadlines. Useful when you're testing.</p>
+  {% endcall %}
+{% endcall %}
+
+{% call g.task("templates", "Change an email's wording", "When you want an email to sound different for everyone from now on.", director=true) %}
+  {% call g.steps() %}
+    {% call g.step(1, "Go to Settings → Email templates", "email-templates", "Every email the RMS sends") %}
+      <p>Each email is listed with when it's sent. {{ g.ui("Original wording") }} means it hasn't been changed. {{ g.ui("Your wording") }} means it has.</p>
+    {% endcall %}
+    {% call g.step(2, "Open one and write it like a normal email", "email-template-edit", "Editing an email's wording") %}
+      <ul class="flex list-disc flex-col gap-1.5 pl-5">
+        <li>Where you want their details, click a button under the box, like {{ g.ui("+ First name") }} or {{ g.ui("+ Role") }}. It adds something like <strong>[First name]</strong>, which is filled in when the email goes out.</li>
+        <li>The <strong>preview</strong> on the right shows exactly how it will look.</li>
+        <li><strong>Ask Ishaan to approve each one before it's sent:</strong> tick it for sensitive emails (like rejections). Leave it off for everyday ones, so they go out by themselves.</li>
+      </ul>
+      <p>Click {{ g.ui("Save") }}.</p>
+    {% endcall %}
+  {% endcall %}
+  {% call g.box("tip") %}
+    <p>Changed your mind? {{ g.ui("Go back to the original wording") }} at the bottom restores it. Emails already sent are never changed.</p>
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}
